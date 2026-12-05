@@ -84,9 +84,15 @@ impl Storm {
         let reef = contest == Contest::Plain(Kind::Reef);
         // Never straight ahead: the light has to be found and steered for.
         let side = if rng.chance(0.5) { -1.0 } else { 1.0 };
-        let mut lights = vec![(side * rng.range(70.0, 150.0), if reef { 300.0 } else { 230.0 })];
+        let mut lights = vec![(
+            side * rng.range(70.0, 150.0),
+            if reef { 300.0 } else { 230.0 },
+        )];
         if contest == Contest::Boss(Boss::Undertow) {
-            lights = vec![(rng.range(60.0, 90.0), 200.0), (rng.range(-90.0, -60.0), 330.0)];
+            lights = vec![
+                (rng.range(60.0, 90.0), 200.0),
+                (rng.range(-90.0, -60.0), 330.0),
+            ];
         }
         let mut ferry_path = Vec::new();
         if contest == Contest::Boss(Boss::PaleFerry) {
@@ -114,7 +120,10 @@ impl Storm {
                 tries += 1;
                 let p = (rng.range(-90.0, 90.0), rng.range(40.0, 300.0));
                 let near_path = ferry_path.iter().any(|&f| dist(f, p) < 30.0);
-                if dist(p, (0.0, 0.0)) > 40.0 && lights.iter().all(|&l| dist(l, p) > 30.0) && !near_path {
+                if dist(p, (0.0, 0.0)) > 40.0
+                    && lights.iter().all(|&l| dist(l, p) > 30.0)
+                    && !near_path
+                {
                     rocks.push(p);
                 }
             }
@@ -175,10 +184,16 @@ impl Storm {
 
     fn goal_line(&self) -> String {
         if let Some(f) = &self.ferry {
-            return format!("The ferry, {}", where_is(self.helm.pos, self.helm.heading, f.pos));
+            return format!(
+                "The ferry, {}",
+                where_is(self.helm.pos, self.helm.heading, f.pos)
+            );
         }
         match self.goal() {
-            Some(g) => format!("The light, {}", where_is(self.helm.pos, self.helm.heading, g)),
+            Some(g) => format!(
+                "The light, {}",
+                where_is(self.helm.pos, self.helm.heading, g)
+            ),
             None => "Safe water".into(),
         }
     }
@@ -201,7 +216,8 @@ impl Storm {
     }
 
     fn swell_lands(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env, s: Swell) {
-        let window = env.handling.wave_angle + env.skill("wave_angle") + env.skill("storm_skill") * 30.0;
+        let window =
+            env.handling.wave_angle + env.skill("wave_angle") + env.skill("storm_skill") * 30.0;
         let off = turn_to(self.helm.heading, s.from).abs();
         let braced = self.brace > 0.0;
         let soften = (1.0 - env.skill("storm_skill")).max(0.3) * if braced { 0.5 } else { 1.0 };
@@ -215,7 +231,13 @@ impl Storm {
         ctx.audio.play("sfx/breaker", Bus::EFFECTS);
         if off >= 180.0 - window * 0.6 {
             // Taken from astern: it shoves you on and slews you round.
-            self.helm.heading = (self.helm.heading + if turn_to(self.helm.heading, s.from) > 0.0 { -25.0 } else { 25.0 }).rem_euclid(360.0);
+            self.helm.heading = (self.helm.heading
+                + if turn_to(self.helm.heading, s.from) > 0.0 {
+                    -25.0
+                } else {
+                    25.0
+                })
+            .rem_euclid(360.0);
             if s.size > 1.0 {
                 env.hit(ctx, s.size * soften);
             }
@@ -234,7 +256,14 @@ impl Storm {
             self.helm.pos.0 += push.0 * 6.0;
             self.helm.pos.1 += push.1 * 6.0;
         }
-        warn(ctx, if braced { "Broadside, but you were braced." } else { "Broadside! It breaks right over you." });
+        warn(
+            ctx,
+            if braced {
+                "Broadside, but you were braced."
+            } else {
+                "Broadside! It breaks right over you."
+            },
+        );
     }
 
     fn loop_at(ctx: &mut Ctx<Saltwake>, key: &str, p: P, volume: f32) -> Sound {
@@ -252,8 +281,12 @@ impl Storm {
 
     fn finish(&self, env: &Env) -> Report {
         let headline = match self.contest {
-            Contest::Boss(Boss::PaleFerry) => "The ferry fades at the harbour mouth, and you are through.",
-            Contest::Boss(Boss::Undertow) => "The second light, and behind you the Undertow lets go.",
+            Contest::Boss(Boss::PaleFerry) => {
+                "The ferry fades at the harbour mouth, and you are through."
+            }
+            Contest::Boss(Boss::Undertow) => {
+                "The second light, and behind you the Undertow lets go."
+            }
             Contest::Elite(Elite::Waterspout) => "Past the spout and into the lee of the light.",
             Contest::Plain(Kind::Reef) => "Out the far end of the channel, hull still yours.",
             _ => "Into the lee of the light.",
@@ -342,7 +375,14 @@ impl Play for Storm {
             m.sound = Self::loop_at(ctx, "sfx/ghost_ferry", m.pos, 1.0);
         }
         let line = self.goal_line();
-        call(ctx, Say::Guide, format!("{line}. Wind from the {}.", crate::words::compass(self.wind)));
+        call(
+            ctx,
+            Say::Guide,
+            format!(
+                "{line}. Wind from the {}.",
+                crate::words::compass(self.wind)
+            ),
+        );
     }
 
     fn input(&mut self, ctx: &mut Ctx<Saltwake>, _env: &mut Env, action: Control) {
@@ -372,7 +412,10 @@ impl Play for Storm {
             self.helm.drift = ((w.pos.0 - me.0) / d * pull, (w.pos.1 - me.1) / d * pull);
             if d < 12.0 {
                 env.hit(ctx, 3.0);
-                warn(ctx, "The heart of the Undertow takes you round and spits you out.");
+                warn(
+                    ctx,
+                    "The heart of the Undertow takes you round and spits you out.",
+                );
                 let out = ahead(env.run.rng.range(0.0, 360.0));
                 self.helm.pos = (w.pos.0 + out.0 * 45.0, w.pos.1 + out.1 * 45.0);
                 self.helm.knock(0.1);
@@ -404,7 +447,11 @@ impl Play for Storm {
         if self.thunder_in <= 0.0 {
             self.thunder_in = env.run.rng.range(8.0, 18.0);
             let d = ahead(env.run.rng.range(0.0, 360.0));
-            ctx.audio.play_at("sfx/thunder", at((me.0 + d.0 * 80.0, me.1 + d.1 * 80.0)), Bus::EFFECTS);
+            ctx.audio.play_at(
+                "sfx/thunder",
+                at((me.0 + d.0 * 80.0, me.1 + d.1 * 80.0)),
+                Bus::EFFECTS,
+            );
             self.flash = 0.25;
         }
 
@@ -421,7 +468,11 @@ impl Play for Storm {
                 self.helm.pos.0 += away.0 * 4.0;
                 self.helm.pos.1 += away.1 * 4.0;
                 warn(ctx, "Rock!");
-            } else if dangers && d < 25.0 && !r.warned && turn_to(h, bearing(me, r.pos)).abs() < 60.0 {
+            } else if dangers
+                && d < 25.0
+                && !r.warned
+                && turn_to(h, bearing(me, r.pos)).abs() < 60.0
+            {
                 r.warned = true;
                 call(ctx, Say::Warn, format!("Rocks {}.", where_is(me, h, r.pos)));
             } else if d > 35.0 {
@@ -455,7 +506,13 @@ impl Play for Storm {
                 // It keeps ahead of you, slowing when you fall behind, but it
                 // never stops.
                 let full = 6.0 + env.difficulty * 1.5;
-                let speed = if gap > 25.0 { 2.5 } else if gap > 15.0 { full * 0.7 } else { full };
+                let speed = if gap > 25.0 {
+                    2.5
+                } else if gap > 15.0 {
+                    full * 0.7
+                } else {
+                    full
+                };
                 if d < 2.0 {
                     self.ferry_leg += 1;
                 } else {
@@ -494,7 +551,14 @@ impl Play for Storm {
                     match self.goal() {
                         Some(next) => {
                             ctx.audio.set_position(self.horn, Some(at(next)));
-                            call(ctx, Say::Call, format!("The first light. Now the second, {}.", where_is(me, h, next)));
+                            call(
+                                ctx,
+                                Say::Call,
+                                format!(
+                                    "The first light. Now the second, {}.",
+                                    where_is(me, h, next)
+                                ),
+                            );
                         }
                         None => return Some(self.finish(env)),
                     }
@@ -502,7 +566,10 @@ impl Play for Storm {
             }
         }
         if self.clock > self.limit {
-            return Some(Report::new(false, "The storm wears you down before you find the lee.").detail("You run before it until it lets you go."));
+            return Some(
+                Report::new(false, "The storm wears you down before you find the lee.")
+                    .detail("You run before it until it lets you go."),
+            );
         }
         None
     }
@@ -522,16 +589,64 @@ impl Play for Storm {
     fn compass(&self, _env: &Env) -> String {
         let mut s = format!("{} {}.", self.helm.line(), self.goal_line());
         if let Some(sw) = &self.swell {
-            s.push_str(&format!(" Swell coming {}.", crate::words::clock(self.helm.heading, sw.from)));
+            s.push_str(&format!(
+                " Swell coming {}.",
+                crate::words::clock(self.helm.heading, sw.from)
+            ));
         }
         s
+    }
+
+    fn advice(&self, _env: &Env) -> String {
+        if let Some(sw) = &self.swell {
+            let turn = turn_to(self.helm.heading, sw.from);
+            let way = if turn.abs() < 25.0 {
+                "Your bow is on it.".to_string()
+            } else {
+                format!(
+                    "Hold {} to put your bow on it.",
+                    if turn < 0.0 { "{Left}" } else { "{Right}" }
+                )
+            };
+            return format!(
+                "A swell is coming {}, landing in {:.0} seconds. {way} Press {{Act}} to brace just before it lands.",
+                crate::words::clock(self.helm.heading, sw.from),
+                sw.left.max(1.0)
+            );
+        }
+        if let Some(sp) = &self.spout {
+            if dist(self.helm.pos, sp.pos) < 40.0 {
+                return format!(
+                    "The waterspout is {}. Steer away from its roar, then come back to the light.",
+                    where_is(self.helm.pos, self.helm.heading, sp.pos)
+                );
+            }
+        }
+        if let Some(f) = &self.ferry {
+            return helm::steer_to(&self.helm, f.pos, "the ferry") + " Keep close to its bell.";
+        }
+        match self.goal() {
+            Some(g) => {
+                let name = if self.contest == Contest::Plain(Kind::Reef) {
+                    "the foghorn"
+                } else {
+                    "the light"
+                };
+                helm::steer_to(&self.helm, g, name) + " Swells are called as they come."
+            }
+            None => "Safe water.".into(),
+        }
     }
 
     fn sonar(&mut self, ctx: &mut Ctx<Saltwake>, _env: &mut Env) {
         let me = self.helm.pos;
         let h = self.helm.heading;
         let mut parts = vec![self.goal_line()];
-        let mut near: Vec<&Rock> = self.rocks.iter().filter(|r| dist(me, r.pos) < 60.0).collect();
+        let mut near: Vec<&Rock> = self
+            .rocks
+            .iter()
+            .filter(|r| dist(me, r.pos) < 60.0)
+            .collect();
         near.sort_by(|a, b| dist(me, a.pos).total_cmp(&dist(me, b.pos)));
         for r in near.iter().take(3) {
             parts.push(format!("rocks {}", where_is(me, h, r.pos)));
@@ -542,7 +657,10 @@ impl Play for Storm {
         if let Some(w) = &self.whirl {
             parts.push(format!("the Undertow {}", where_is(me, h, w.pos)));
         }
-        parts.push(format!("wind from the {}", crate::words::compass(self.wind)));
+        parts.push(format!(
+            "wind from the {}",
+            crate::words::compass(self.wind)
+        ));
         answer(ctx, crate::words::sentences(&parts));
     }
 
@@ -572,7 +690,10 @@ impl Play for Storm {
         for r in &self.rocks {
             ctx.audio.stop(r.sound, 300);
         }
-        for m in [&self.spout, &self.whirl, &self.ferry].into_iter().flatten() {
+        for m in [&self.spout, &self.whirl, &self.ferry]
+            .into_iter()
+            .flatten()
+        {
             ctx.audio.stop(m.sound, 300);
         }
     }

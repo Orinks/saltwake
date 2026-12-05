@@ -45,9 +45,28 @@ pub fn compass(bearing: f32) -> &'static str {
     POINTS[((bearing.rem_euclid(360.0) / 45.0).round() as usize) % 8]
 }
 
-/// Metres, rounded to something sayable: 4, 15, 40, 150.
+static FEET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Says distances in feet from now on, or metres.
+pub fn set_feet(on: bool) {
+    FEET.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// A distance in metres, said in the player's units and rounded to
+/// something sayable: 4, 15, 40, 150 metres, or 10, 45, 130, 500 feet.
 pub fn metres(d: f32) -> String {
     let d = d.max(0.0);
+    if FEET.load(std::sync::atomic::Ordering::Relaxed) {
+        let f = d * 3.28084;
+        let r = if f < 30.0 {
+            f.round()
+        } else if f < 150.0 {
+            (f / 5.0).round() * 5.0
+        } else {
+            (f / 10.0).round() * 10.0
+        };
+        return count(r as i64, "foot", "feet");
+    }
     let r = if d < 10.0 {
         d.round()
     } else if d < 50.0 {

@@ -11,6 +11,7 @@ mod books;
 pub mod data;
 mod music;
 mod options;
+pub mod practice;
 pub mod profile;
 mod quay;
 pub mod rng;
@@ -130,19 +131,24 @@ impl hearken::Game for Saltwake {
         Verbosity { levels: LEVELS }
     }
 
+    fn discord() -> Option<hearken::DiscordConfig> {
+        DISCORD_APP_ID.map(hearken::DiscordConfig::new)
+    }
+
+    fn presence(ctx: &Ctx<Self>) -> Option<hearken::Presence> {
+        Some(match &ctx.game.run {
+            Some(run) => hearken::Presence::new(format!("Sailing {}", run.region().name))
+                .detail(format!("Tide {}", ctx.game.profile.tides)),
+            None => hearken::Presence::new("At Greywater Quay"),
+        })
+    }
+
     fn settings_rows(_ctx: &Ctx<Self>, rows: Vec<SettingsRow<Self>>) -> Vec<SettingsRow<Self>> {
         options::rows(rows)
     }
 
     fn soundtrack() -> Vec<Track> {
         soundtrack()
-    }
-
-    fn presence(ctx: &Ctx<Self>) -> Option<hearken::Presence> {
-        Some(match &ctx.game.run {
-            Some(run) => hearken::Presence::new("At sea").detail(run.region().name.clone()),
-            None => hearken::Presence::new("At Greywater Quay"),
-        })
     }
 }
 
@@ -188,13 +194,18 @@ pub enum Control {
     Compass,
     Status,
     Stores,
+    Advice,
     Repeat,
 }
+
+/// The Saltwake application on Discord, for Rich Presence. Set at build
+/// time from `SALTWAKE_DISCORD_APP_ID`; without it Discord is left alone.
+const DISCORD_APP_ID: Option<&str> = option_env!("SALTWAKE_DISCORD_APP_ID");
 
 /// Puts the player's own bindings into text: `{Act}` becomes whatever
 /// Act is bound to, capitalised where it opens a sentence.
 pub fn keys(ctx: &Ctx<Saltwake>, text: &str) -> String {
-    const ALL: [(&str, Control); 12] = [
+    const ALL: [(&str, Control); 13] = [
         ("{Left}", Control::Left),
         ("{Right}", Control::Right),
         ("{Up}", Control::Up),
@@ -206,6 +217,7 @@ pub fn keys(ctx: &Ctx<Saltwake>, text: &str) -> String {
         ("{Compass}", Control::Compass),
         ("{Status}", Control::Status),
         ("{Stores}", Control::Stores),
+        ("{Advice}", Control::Advice),
         ("{Repeat}", Control::Repeat),
     ];
     if !text.contains('{') {
@@ -217,7 +229,11 @@ pub fn keys(ctx: &Ctx<Saltwake>, text: &str) -> String {
             let name = ctx.control_name(action);
             let before = out[..i].trim_end();
             let opens = before.is_empty() || before.ends_with(['.', '!', '?', ':']);
-            let name = if opens { hearken::text::sentence_start(&name) } else { name };
+            let name = if opens {
+                hearken::text::sentence_start(&name)
+            } else {
+                name
+            };
             out.replace_range(i..i + token.len(), &name);
         }
     }
@@ -238,6 +254,7 @@ impl Action for Control {
             Control::Compass,
             Control::Status,
             Control::Stores,
+            Control::Advice,
             Control::Repeat,
         ]
     }
@@ -254,6 +271,7 @@ impl Action for Control {
             Control::Compass => "compass",
             Control::Status => "status",
             Control::Stores => "stores",
+            Control::Advice => "advice",
             Control::Repeat => "repeat",
         }
     }
@@ -270,6 +288,7 @@ impl Action for Control {
             Control::Compass => "Heading and the way to the goal",
             Control::Status => "Status",
             Control::Stores => "Use stores",
+            Control::Advice => "What to do now",
             Control::Repeat => "Repeat the last line",
         }
     }
@@ -286,6 +305,7 @@ impl Action for Control {
             Control::Compass => const { &[Chord::plain(Key::C)] },
             Control::Status => const { &[Chord::plain(Key::T)] },
             Control::Stores => const { &[Chord::plain(Key::B)] },
+            Control::Advice => const { &[Chord::plain(Key::H)] },
             Control::Repeat => const { &[Chord::plain(Key::R)] },
         }
     }
@@ -302,6 +322,7 @@ impl Action for Control {
             Control::Compass => const { &[PadChord::plain(ControllerButton::Y)] },
             Control::Status => const { &[PadChord::plain(ControllerButton::LeftStick)] },
             Control::Stores => const { &[PadChord::plain(ControllerButton::B)] },
+            Control::Advice => const { &[PadChord::plain(ControllerButton::Misc1)] },
             Control::Repeat => const { &[PadChord::plain(ControllerButton::RightStick)] },
         }
     }
@@ -329,7 +350,10 @@ pub fn announce_achievements(ctx: &mut Ctx<Saltwake>) {
     }
     ctx.audio.play("sfx/big_success", hearken::Bus::UI);
     for a in new {
-        ctx.say_queued(format!("Achievement unlocked: {}. {}", a.name, a.description));
+        ctx.say_queued(format!(
+            "Achievement unlocked: {}. {}",
+            a.name, a.description
+        ));
     }
 }
 

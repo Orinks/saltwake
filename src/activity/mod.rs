@@ -160,6 +160,10 @@ pub trait Play {
     fn tick(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env, dt: f32) -> Option<Report>;
     fn status(&self, env: &Env) -> String;
     fn compass(&self, env: &Env) -> String;
+    /// What to do next, from where things stand: the walkthrough key.
+    fn advice(&self, _env: &Env) -> String {
+        String::new()
+    }
     /// A listen around: what is near, and where.
     fn sonar(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env);
     /// Uses one of the stores. False when it is no use here.
@@ -230,6 +234,8 @@ pub struct ActivityScreen {
     paused: bool,
     /// Mirror Calm turned a loss back into a fresh start.
     retried: bool,
+    /// A practice run from the quay: said so on Discord.
+    practice: bool,
 }
 
 /// Builds the contest's rules for a chart heading.
@@ -264,6 +270,7 @@ impl ActivityScreen {
     pub fn new(ctx: &mut Ctx<Saltwake>, contest: Contest) -> Option<ActivityScreen> {
         let run = ctx.game.run.take()?;
         let o = &ctx.settings.game;
+        crate::words::set_feet(o.feet);
         let difficulty = run.difficulty() * run.sea.difficulty() * weight(contest);
         let time = o.time() * (1.0 + run.modifier("cue_time"));
         let handling = helm::Handling::of(&run.vessel_id);
@@ -292,11 +299,20 @@ impl ActivityScreen {
             report: None,
             paused: false,
             retried: false,
+            practice: false,
         })
     }
 
+    /// Marks this contest as practice.
+    pub fn practice(mut self) -> Self {
+        self.practice = true;
+        self
+    }
+
     fn env(&mut self) -> &mut Env {
-        self.env.as_mut().expect("the tide is aboard while the contest runs")
+        self.env
+            .as_mut()
+            .expect("the tide is aboard while the contest runs")
     }
 
     fn start_countdown(&mut self, ctx: &mut Ctx<Saltwake>) {
@@ -310,7 +326,12 @@ impl ActivityScreen {
     fn finish(&mut self, ctx: &mut Ctx<Saltwake>, mut report: Report) {
         let env = self.env.as_mut().expect("tide aboard");
         // Mirror Calm: one lost contest a tide simply does not count.
-        if !report.success && !report.abandoned && !env.wrecked() && !self.retried && env.run.use_tag("reroll_fail") {
+        if !report.success
+            && !report.abandoned
+            && !env.wrecked()
+            && !self.retried
+            && env.run.use_tag("reroll_fail")
+        {
             self.retried = true;
             self.play.end(ctx);
             let contest = env.contest;
@@ -374,12 +395,18 @@ impl ActivityScreen {
         let general = match item {
             Item::PatchKit => {
                 env.run.repair(3);
-                ctx.say(format!("Tar and canvas, slapped on mid-race. Hull at {}.", env.run.hull));
+                ctx.say(format!(
+                    "Tar and canvas, slapped on mid-race. Hull at {}.",
+                    env.run.hull
+                ));
                 true
             }
             Item::Ration => {
                 env.run.grit = (env.run.grit + 3).min(env.run.grit_max);
-                ctx.say(format!("Hot, salty, and exactly enough. Grit at {}.", env.run.grit));
+                ctx.say(format!(
+                    "Hot, salty, and exactly enough. Grit at {}.",
+                    env.run.grit
+                ));
                 true
             }
             _ => false,
@@ -408,10 +435,13 @@ impl State<Saltwake> for ActivityScreen {
         let music = self.play.music();
         crate::music::play(ctx, music);
         crate::music::bed(ctx, self.play.bed());
-        let intro = crate::keys(ctx, &format!("{}. {}", self.play.title(), self.play.intro()));
+        let intro = crate::keys(
+            ctx,
+            &format!("{}. {}", self.play.title(), self.play.intro()),
+        );
         ctx.say(intro);
         let controls = crate::keys(ctx, &format!(
-            "{} Press Enter when ready. During play, {{Status}} for status, {{Compass}} for the compass, {{Sonar}} to listen around, {{Stores}} for stores, Escape to pause.",
+            "{} Press Enter when ready. During play, {{Advice}} says what to do next, {{Status}} for status, {{Compass}} for the compass, {{Sonar}} to listen around, {{Stores}} for stores, Escape to pause.",
             self.play.controls()
         ));
         ctx.say_queued(controls);
@@ -463,6 +493,8 @@ impl State<Saltwake> for ActivityScreen {
                     if action == Some(Control::Status) {
                         let s = self.env().run.status();
                         answer(ctx, s);
+                    } else if action == Some(Control::Advice) {
+                        answer(ctx, "Press Enter to start. Once you are on the water, {Advice} says what to do next.");
                     }
                 }
             },
@@ -491,6 +523,10 @@ impl State<Saltwake> for ActivityScreen {
                         answer(ctx, s);
                     }
                     Control::Sonar => self.play.sonar(ctx, env),
+                    Control::Advice => {
+                        let s = self.play.advice(env);
+                        answer(ctx, s);
+                    }
                     Control::Stores => self.open_stores(ctx),
                     a => self.play.input(ctx, env, a),
                 }
@@ -539,7 +575,9 @@ impl State<Saltwake> for ActivityScreen {
                 let done = self.play.tick(ctx, env, dt);
                 let done = match done {
                     Some(r) => Some(r),
-                    None if env.wrecked() => Some(Report::new(false, "Water where the deck should be.")),
+                    None if env.wrecked() => {
+                        Some(Report::new(false, "Water where the deck should be."))
+                    }
                     None => None,
                 };
                 if let Some(r) = done {
@@ -561,6 +599,15 @@ impl State<Saltwake> for ActivityScreen {
         out
     }
 
+    fn presence(&self, _ctx: &Ctx<Saltwake>) -> Option<hearken::Presence> {
+        let detail = match &self.env {
+            _ if self.practice => "Practice at the quay".to_string(),
+            Some(env) => env.run.region().name.clone(),
+            None => String::new(),
+        };
+        Some(hearken::Presence::new(self.play.title()).detail(detail))
+    }
+
     fn visuals(&self, ctx: &Ctx<Saltwake>) -> Scene {
         let mut scene = Scene::from_lines(self.lines(ctx));
         if let Some(env) = &self.env {
@@ -573,7 +620,7 @@ impl State<Saltwake> for ActivityScreen {
 
     fn help(&self, ctx: &Ctx<Saltwake>) -> String {
         crate::keys(ctx, &format!(
-            "{} {} {{Status}} says your status, {{Compass}} the compass, {{Sonar}} listens around, {{Stores}} opens your stores, {{Repeat}} repeats, Escape pauses.",
+            "{} {} {{Advice}} says what to do next, {{Status}} says your status, {{Compass}} the compass, {{Sonar}} listens around, {{Stores}} opens your stores, {{Repeat}} repeats, Escape pauses.",
             self.play.intro(),
             self.play.controls()
         ))
@@ -688,14 +735,20 @@ impl Menu for Stores {
                 continue;
             }
             items.push(
-                MenuItem::new(format!("{}, {n}", item.name()), move |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                    ctx.game.pending_choice = Some(Choice::Use(item));
-                    ctx.pop_quiet()
-                })
+                MenuItem::new(
+                    format!("{}, {n}", item.name()),
+                    move |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                        ctx.game.pending_choice = Some(Choice::Use(item));
+                        ctx.pop_quiet()
+                    },
+                )
                 .help(item.describe()),
             );
         }
-        items.push(MenuItem::new("Close", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.pop_quiet()));
+        items.push(MenuItem::new(
+            "Close",
+            |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.pop_quiet(),
+        ));
         items
     }
 }
@@ -739,12 +792,15 @@ impl Menu for VoyagePause {
             MenuItem::new("Help", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
                 ctx.push(HelpScreen::<Saltwake>::new(HELP))
             }),
-            MenuItem::new("Save and go to the title", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                let vault = &mut ctx.vault;
-                ctx.game.save(vault);
-                ctx.game.run = None;
-                ctx.reset_to(crate::Title::new());
-            })
+            MenuItem::new(
+                "Save and go to the title",
+                |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                    let vault = &mut ctx.vault;
+                    ctx.game.save(vault);
+                    ctx.game.run = None;
+                    ctx.reset_to(crate::Title::new());
+                },
+            )
             .help("The tide waits where you left it: Continue the tide picks it up."),
             MenuItem::new("Quit", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
                 let vault = &mut ctx.vault;

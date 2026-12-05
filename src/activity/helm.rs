@@ -261,7 +261,8 @@ impl Helm {
             self.speed = (self.speed - accel * dt).max(target);
         }
         let grip = 0.35 + 0.65 * (self.speed / top).min(1.0);
-        self.heading = (self.heading + self.rudder * env.handling.turn_rate * grip * dt).rem_euclid(360.0);
+        self.heading =
+            (self.heading + self.rudder * env.handling.turn_rate * grip * dt).rem_euclid(360.0);
         let d = ahead(self.heading);
         self.pos.0 += (d.0 * self.speed + self.drift.0) * dt;
         self.pos.1 += (d.1 * self.speed + self.drift.1) * dt;
@@ -331,7 +332,13 @@ impl View {
 
     /// A view of `radius` metres around `centre`.
     pub fn around(centre: P, radius: f32) -> View {
-        View::fit(&[(centre.0 - radius, centre.1 - radius), (centre.0 + radius, centre.1 + radius)], 0.0)
+        View::fit(
+            &[
+                (centre.0 - radius, centre.1 - radius),
+                (centre.0 + radius, centre.1 + radius),
+            ],
+            0.0,
+        )
     }
 
     pub fn pt(&self, p: P) -> (f32, f32) {
@@ -374,4 +381,28 @@ pub const ROCK: Color = [150, 130, 110];
 /// The sea itself, behind everything.
 pub fn backdrop(s: &mut Scene) {
     s.rect(0.0, 0.0, 1000.0, 600.0, SEA);
+}
+
+/// The next move at the helm to make for `to`, named `name`: which way to
+/// turn, how far it is, and the throttle if it is low. Key names are left
+/// as `{Left}`-style tokens for [`crate::keys`].
+pub fn steer_to(helm: &Helm, to: P, name: &str) -> String {
+    let turn = turn_to(helm.heading, bearing(helm.pos, to));
+    let far = crate::words::metres(dist(helm.pos, to));
+    let name = crate::words::sentence(name);
+    let mut out = if turn.abs() < 15.0 {
+        format!("{name} is dead ahead, {far}.")
+    } else if turn.abs() > 150.0 {
+        format!("{name} is behind you, {far}. Hold {{Left}} or {{Right}} to come round.")
+    } else {
+        let side = if turn < 0.0 { "{Left}" } else { "{Right}" };
+        format!(
+            "{name} is {}, {far}. Hold {side} until it is dead ahead.",
+            crate::words::clock(helm.heading, bearing(helm.pos, to))
+        )
+    };
+    if helm.throttle < 0.5 && dist(helm.pos, to) > 30.0 {
+        out.push_str(" Hold {Up} for more throttle.");
+    }
+    out
 }

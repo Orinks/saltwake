@@ -24,7 +24,7 @@ app-name = "Saltwake"
 agent-server = ["hearken/agent-server"]
 
 [dependencies]
-hearken = { git = "https://github.com/orinks-games/hearken", rev = "2cc6e799d209e6e3a5275b520bb9447680d2dfe4" }
+hearken = { git = "https://github.com/orinks-games/hearken", rev = "2cc6e799d209e6e3a5275b520bb9447680d2dfe4", features = ["discord"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 log = "0.4"

@@ -6,9 +6,19 @@ You are the Tideborn, washed up at Greywater Quay with no memory. Each tide is o
 
 These are the default keys. If you change them in Settings, the game's spoken instructions follow your bindings.
 
+## Practice
+
+Practice, on the quay menu, walks you through each contest. A lesson is a few short pages: Enter or Down reads the next one, Up goes back, R repeats, and Escape leaves. Enter on the last page puts you on calm water to try the contest for real. Nothing is won or lost in practice, and a tide you have under way is kept as it was. When the practice ends, Enter tries again, Up reads the lesson from the start, and Escape goes back to the practice menu.
+
+Start with the boat race lesson: it teaches the steering, throttle and clock-face directions every boat contest uses.
+
+## What now
+
+In any contest, H says what to do next, from where things stand: which way to turn and how far the goal is, when to slow down, when to brace or jump, how many ticks to load a cast, or which way to swim in a wreck. Press it whenever you are unsure.
+
 ## Greywater Quay
 
-The quay is home between tides. Set out on the tide starts a new one. The Brinehouse tavern and the Harbourmaster's office are where people talk, and they have more to say as your renown grows. The Shipyard sells vessels and the Chandlery sells gear, both for pearls. The Almanac, Ties, Memories, Sea chest, Achievements and Chronicle keep what you have found and done. Tide Marks appear once you have beaten the last warden.
+The quay is home between tides. Set out on the tide starts a new one. Practice teaches every contest on calm water. The Brinehouse tavern and the Harbourmaster's office are where people talk, and they have more to say as your renown grows. The Shipyard sells vessels and the Chandlery sells gear, both for pearls. The Almanac, Ties, Memories, Sea chest, Achievements and Chronicle keep what you have found and done. Tide Marks appear once you have beaten the last warden.
 
 ## The chart
 
@@ -32,7 +42,7 @@ Every leg has weather, said when you arrive. Calm water, chop and swell are ever
 
 Every contest starts with an intro that gives the stakes and the keys. Press Enter when ready, hear three counting tones and a go signal, then play.
 
-During any contest, T says your status, C says your heading and where you are going, S listens around and names what is near, B opens your stores, R repeats the last line, and Escape pauses. From the pause menu, Break off ends the contest with no reward and costs 1 grit.
+During any contest, H says what to do next, T says your status, C says your heading and where you are going, S listens around and names what is near, B opens your stores, R repeats the last line, and Escape pauses. From the pause menu, Break off ends the contest with no reward and costs 1 grit.
 
 Directions are spoken as a clock face: dead ahead is 12 o'clock, 3 o'clock is to your right, behind you is 6.
 
@@ -50,9 +60,19 @@ The next gate rings from its middle: pass between its two buoys. A missed gate a
 
 ## Wreck dive
 
-You go down the anchor line into a sunken hull, deck by deck. Each deck is a small maze of compartments. The arrows swim one compartment by the compass: Up is north, toward the bow. Page Down goes through a hatch, which knocks. Page Up goes back up, and at the anchor line it surfaces. Space feels around and names the open ways.
+You go down the anchor line into a sunken hull, deck by deck. A wreck has 2 or 3 decks, and each deck is a maze of compartments, 6 by 6. The arrows swim one compartment by the compass: Up is north, toward the bow, Down is south, Left is west and Right is east. A wall stops you with a bump. After each stroke the game says which ways are open.
 
-Breath runs down all the time. A heartbeat starts when it is low. Air pockets bubble; swim into one to breathe again. Salvage glints. Eels hiss from dead ends and bite if you linger next to them. The strongbox is on the deepest deck. Surface with it to win, or with at least two caches on an everyday dive. Run out of breath and your crew hauls you up with half of what you carried.
+You win by bringing the strongbox up from the deepest deck. On an everyday dive, surfacing with at least 2 caches of salvage also counts.
+
+Breath runs down all the time, from about a minute and a half. Carrying the strongbox uses it faster. A heartbeat starts when it is low. Air pockets bubble; swim into one and your breath fills again. Run out and your crew hauls you up with half of what you carried, and the hull takes damage.
+
+Sounds sit where things are. The anchor line hums on the top deck, salvage glints, air pockets bubble, and the hatch down knocks. Eels hiss from dead ends and bite if you stay next to one.
+
+Space feels around and says the deck and the open ways. C says how far the anchor line and the hatches are, in compartments, such as 2 north and 1 east. S names the strongbox, salvage and air on this deck, counted the same way. H weighs your breath against the way home and says which way to swim first.
+
+Page Down at the hatch down takes you to the deck below, where you arrive at its hatch up. Page Up there climbs back. On the top deck, Page Up at the anchor line surfaces and ends the dive.
+
+A plan that works: press S, swim to the hatch down, go down, find the strongbox, and swim back the way you came.
 
 ## Storm crossing and reef channels
 
@@ -140,7 +160,7 @@ After you beat the Undertow, Tide Marks appear at the quay. Each mark makes ever
 
 ## Settings
 
-Reaction time gives you more time for every timed window: 100, 125 or 150 percent. Centre rudder, when on, straightens the boat when you let go of the steering keys. Distance calls, when on, say the distance to the next race mark at 40 and 20 metres.
+Reaction time gives you more time for every timed window: 100, 125 or 150 percent. Centre rudder, when on, straightens the boat when you let go of the steering keys. Distance calls, when on, say the distance to the next race mark at about 130 and 65 feet. Distances in chooses feet or metres for every distance the game says; it starts on feet.
 
 Speech has three levels. Full says everything. Lean says guidance only the first time. Quiet turns routine calls into a short tick, keeps warnings, and leaves the rest to sound.
 
@@ -148,6 +168,7 @@ Speech has three levels. Full says everything. Lean says guidance only the first
 
 Arrows: steer and throttle, or swim, or turn the rod and fight a fish.
 Space: boost, jump, brace, cast, strike or haul, depending on the contest.
+H: what to do next.
 S: listen around.
 C: compass and where you are going.
 T: status.

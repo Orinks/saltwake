@@ -5,7 +5,15 @@ use hearken::{Headless, InputEvent, Key};
 use saltwake::rng::Rng;
 use saltwake::{Saltwake, Title, World};
 
-const PLAY_KEYS: [Key; 7] = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Space, Key::PageDown, Key::PageUp];
+const PLAY_KEYS: [Key; 7] = [
+    Key::Up,
+    Key::Down,
+    Key::Left,
+    Key::Right,
+    Key::Space,
+    Key::PageDown,
+    Key::PageUp,
+];
 
 fn frames(h: &mut Headless<Saltwake>, n: usize) {
     for _ in 0..n {

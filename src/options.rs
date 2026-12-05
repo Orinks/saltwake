@@ -17,6 +17,8 @@ pub struct Options {
     pub centre_rudder: bool,
     /// Speak the distance to the next goal every so often.
     pub distance_calls: bool,
+    /// Say distances in feet rather than metres.
+    pub feet: bool,
 }
 
 impl Default for Options {
@@ -25,6 +27,7 @@ impl Default for Options {
             reaction: 100,
             centre_rudder: true,
             distance_calls: true,
+            feet: true,
         }
     }
 }
@@ -34,6 +37,21 @@ impl Options {
     pub fn time(&self) -> f32 {
         self.reaction.clamp(100, 200) as f32 / 100.0
     }
+}
+
+fn units_value(ctx: &Ctx<Saltwake>) -> String {
+    if ctx.settings.game.feet {
+        "feet"
+    } else {
+        "metres"
+    }
+    .into()
+}
+
+fn toggle_units(ctx: &mut Ctx<Saltwake>) {
+    ctx.settings.game.feet = !ctx.settings.game.feet;
+    crate::words::set_feet(ctx.settings.game.feet);
+    ctx.save_settings();
 }
 
 const REACTIONS: [u32; 3] = [100, 125, 150];
@@ -111,7 +129,19 @@ pub fn rows(mut rows: Vec<SettingsRow<Saltwake>>) -> Vec<SettingsRow<Saltwake>> 
     )
     .help("On, the game says how far the next mark is as you close on it.")
     .adjustable(|_s: &mut Screen, ctx: &mut Ctx<Saltwake>, _d| toggle_calls(ctx));
+    let units = MenuItem::new(
+        Label::dynamic(|_s: &Screen, ctx: &Ctx<Saltwake>| {
+            format!("Distances in: {}", units_value(ctx))
+        }),
+        |_s: &mut Screen, ctx: &mut Ctx<Saltwake>| {
+            toggle_units(ctx);
+            ctx.say(format!("Distances in: {}.", units_value(ctx)));
+        },
+    )
+    .help("Whether the game says distances in feet or metres.")
+    .adjustable(|_s: &mut Screen, ctx: &mut Ctx<Saltwake>, _d| toggle_units(ctx));
     let mut out = vec![
+        SettingsRow::new("units", units).value_first(units_value),
         SettingsRow::new("reaction", reaction).value_first(reaction_value),
         SettingsRow::new("rudder", rudder).value_first(rudder_value),
         SettingsRow::new("distance calls", calls).value_first(calls_value),

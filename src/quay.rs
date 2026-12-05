@@ -103,7 +103,18 @@ impl Menu for Quay {
             p.pearls,
             p.renown_level()
         ));
+        if ctx.game.profile.tides == 0 {
+            ctx.say_queued("New to the water? Practice walks you through every contest.");
+        }
         crate::announce_achievements(ctx);
+    }
+
+    fn presence(&self, ctx: &Ctx<Saltwake>) -> Option<hearken::Presence> {
+        let vessel = data::vessel(ctx.game.profile.vessel_id()).name.clone();
+        Some(hearken::Presence::new("At Greywater Quay").detail(format!(
+            "Renown level {}, the {vessel}",
+            ctx.game.profile.renown_level()
+        )))
     }
 
     fn resume(&mut self, ctx: &mut Ctx<Saltwake>) {
@@ -126,6 +137,10 @@ impl Menu for Quay {
         let mut items = vec![
             MenuItem::new("Set out on the tide", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| embark(ctx))
                 .help("Begin a tide. What you bring home is banked as pearls; a wreck banks half."),
+            MenuItem::new("Practice", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.push(crate::practice::Practice::new())
+            })
+            .help("A walkthrough of every contest, then a try on calm water. Nothing is won or lost."),
             MenuItem::new("The Brinehouse tavern", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
                 ctx.push(Tavern::new())
             })
@@ -146,25 +161,42 @@ impl Menu for Quay {
             );
         }
         items.extend([
-            MenuItem::new("Shipyard", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.push(Shipyard::new()))
-                .help("Buy and choose vessels. Each sails differently."),
-            MenuItem::new("Chandlery", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.push(Chandlery::new()))
-                .help("Permanent gear, bought with pearls."),
-            MenuItem::new("The Drowned Almanac", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                music::play(ctx, "music/quiet_lines");
-                ctx.push(books::almanac())
+            MenuItem::new("Shipyard", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.push(Shipyard::new())
             })
+            .help("Buy and choose vessels. Each sails differently."),
+            MenuItem::new("Chandlery", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.push(Chandlery::new())
+            })
+            .help("Permanent gear, bought with pearls."),
+            MenuItem::new(
+                "The Drowned Almanac",
+                |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                    music::play(ctx, "music/quiet_lines");
+                    ctx.push(books::almanac())
+                },
+            )
             .help("Read the recovered pages of the book the sea is writing about you."),
-            MenuItem::new("Ties", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.push(books::ties()))
-                .help("Where you stand with the people of the quay."),
-            MenuItem::new("Memories", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.push(books::memories()))
-                .help("Go back through the story you have heard, teller by teller."),
-            MenuItem::new("Sea chest", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.push(books::sea_chest()))
-                .help("Keepsakes the water gave back, and who they belong to."),
-            MenuItem::new("Achievements", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.push(books::achievements()))
-                .help("The coast's marks: made, waiting and secret."),
-            MenuItem::new("Chronicle", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.push(books::chronicle()))
-                .help("Your record across every tide."),
+            MenuItem::new("Ties", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.push(books::ties())
+            })
+            .help("Where you stand with the people of the quay."),
+            MenuItem::new("Memories", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.push(books::memories())
+            })
+            .help("Go back through the story you have heard, teller by teller."),
+            MenuItem::new("Sea chest", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.push(books::sea_chest())
+            })
+            .help("Keepsakes the water gave back, and who they belong to."),
+            MenuItem::new("Achievements", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.push(books::achievements())
+            })
+            .help("The coast's marks: made, waiting and secret."),
+            MenuItem::new("Chronicle", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.push(books::chronicle())
+            })
+            .help("Your record across every tide."),
             MenuItem::new("Soundtrack", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
                 ctx.push(SoundtrackScreen::<Saltwake>::new())
             })
@@ -197,12 +229,15 @@ impl Menu for Quay {
             MenuItem::new("How to play", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
                 ctx.push(HelpScreen::<Saltwake>::new(HELP))
             }),
-            MenuItem::new("Back to the title", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                let vault = &mut ctx.vault;
-                ctx.game.profile.save(vault);
-                ctx.play_ui(hearken::UiSound::Back);
-                ctx.pop()
-            })
+            MenuItem::new(
+                "Back to the title",
+                |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                    let vault = &mut ctx.vault;
+                    ctx.game.profile.save(vault);
+                    ctx.play_ui(hearken::UiSound::Back);
+                    ctx.pop()
+                },
+            )
             .help("Everything is saved."),
         ]);
         items
@@ -246,7 +281,9 @@ pub struct Tavern {
 impl Tavern {
     fn new() -> Self {
         Tavern {
-            menu: MenuCore::new("The Brinehouse. Low beams, lamp smoke, the day's arguments in progress"),
+            menu: MenuCore::new(
+                "The Brinehouse. Low beams, lamp smoke, the day's arguments in progress",
+            ),
         }
     }
 }
@@ -278,13 +315,18 @@ impl Menu for Tavern {
             .iter()
             .filter(|(id, _, _)| *id != "liss" || liss)
             .map(|&(id, label, fallback)| {
-                MenuItem::new(label, move |_s: &mut Self, ctx: &mut Ctx<Saltwake>| talk(ctx, id, fallback))
+                MenuItem::new(label, move |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                    talk(ctx, id, fallback)
+                })
             })
             .collect();
-        items.push(MenuItem::new("Back to the quay", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-            ctx.play_ui(hearken::UiSound::Back);
-            ctx.pop()
-        }));
+        items.push(MenuItem::new(
+            "Back to the quay",
+            |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.play_ui(hearken::UiSound::Back);
+                ctx.pop()
+            },
+        ));
         items
     }
     fn resume_quiet(&mut self, ctx: &mut Ctx<Saltwake>) {
@@ -355,7 +397,11 @@ impl Menu for Shipyard {
                         let vault = &mut ctx.vault;
                         ctx.game.profile.save(vault);
                         let v = data::vessel(&id);
-                        ctx.say(format!("{} is now your vessel. {}", v.name, vessel_trait(&id)));
+                        ctx.say(format!(
+                            "{} is now your vessel. {}",
+                            v.name,
+                            vessel_trait(&id)
+                        ));
                     })
                     .help(about),
                 );
@@ -400,10 +446,13 @@ impl Menu for Shipyard {
                 );
             }
         }
-        items.push(MenuItem::new("Back to the quay", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-            ctx.play_ui(hearken::UiSound::Back);
-            ctx.pop()
-        }));
+        items.push(MenuItem::new(
+            "Back to the quay",
+            |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.play_ui(hearken::UiSound::Back);
+                ctx.pop()
+            },
+        ));
         items
     }
 }
@@ -417,7 +466,9 @@ pub struct Chandlery {
 impl Chandlery {
     fn new() -> Self {
         Chandlery {
-            menu: MenuCore::new("Sefton's chandlery. Rope, tar and opinions. F1 for what each piece does"),
+            menu: MenuCore::new(
+                "Sefton's chandlery. Rope, tar and opinions. F1 for what each piece does",
+            ),
         }
     }
 }
@@ -438,7 +489,9 @@ impl Menu for Chandlery {
         let mut items = vec![MenuItem::inert(format!("Pearls: {}.", p.pearls))];
         for g in &data::content().gear {
             if p.owned_gear.contains(&g.id) {
-                items.push(MenuItem::inert(format!("{}, owned", g.name)).help(g.description.clone()));
+                items.push(
+                    MenuItem::inert(format!("{}, owned", g.name)).help(g.description.clone()),
+                );
                 continue;
             }
             let id = g.id.clone();
@@ -468,13 +521,23 @@ impl Menu for Chandlery {
                 .help(g.description.clone()),
             );
         }
-        items.push(MenuItem::new("Talk to Sefton", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-            talk(ctx, "sefton", "Sefton shrugs. \"Stock's what you hear. Sea's what you get.\"")
-        }));
-        items.push(MenuItem::new("Back to the quay", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-            ctx.play_ui(hearken::UiSound::Back);
-            ctx.pop()
-        }));
+        items.push(MenuItem::new(
+            "Talk to Sefton",
+            |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                talk(
+                    ctx,
+                    "sefton",
+                    "Sefton shrugs. \"Stock's what you hear. Sea's what you get.\"",
+                )
+            },
+        ));
+        items.push(MenuItem::new(
+            "Back to the quay",
+            |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.play_ui(hearken::UiSound::Back);
+                ctx.pop()
+            },
+        ));
         items
     }
 }

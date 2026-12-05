@@ -1,0 +1,92 @@
+//! Practice at the quay: the lessons lead into a real contest on a
+//! throwaway tide, and the "what now" key answers in every contest.
+
+use hearken::{Headless, Key};
+mod common;
+use common::start;
+use saltwake::practice::Practice;
+use saltwake::run::{Contest, Kind};
+use saltwake::{Saltwake, World};
+
+fn frames(h: &mut Headless<Saltwake>, n: usize) {
+    for _ in 0..n {
+        h.frame(1.0 / 30.0);
+    }
+}
+
+fn last_line(h: &Headless<Saltwake>) -> String {
+    h.app.ctx.transcript.last().cloned().unwrap_or_default()
+}
+
+#[test]
+fn dive_lesson_runs_a_practice_dive_and_leaves_nothing_behind() {
+    let mut h = Headless::<Saltwake>::new(World::default(), Practice::new());
+    frames(&mut h, 2);
+    h.press(Key::Down);
+    h.press(Key::Down);
+    h.press(Key::Return);
+    frames(&mut h, 2);
+    assert_eq!(h.app.top_name(), "lesson");
+    let mut pages = 0;
+    while h.app.top_name() == "lesson" && pages < 20 {
+        h.press(Key::Return);
+        frames(&mut h, 2);
+        pages += 1;
+    }
+    assert_eq!(pages, 7, "the dive lesson has seven pages");
+    assert_eq!(h.app.top_name(), "activity");
+    h.press(Key::Return);
+    frames(&mut h, 120);
+    h.press(Key::H);
+    frames(&mut h, 1);
+    let advice = last_line(&h);
+    assert!(
+        advice.contains("seconds of breath"),
+        "dive advice: {advice}"
+    );
+    assert!(!advice.contains('{'), "keys are named: {advice}");
+    // Break off from the pause menu.
+    h.press(Key::Escape);
+    frames(&mut h, 2);
+    h.press(Key::Down);
+    h.press(Key::Return);
+    frames(&mut h, 2);
+    h.press(Key::Return);
+    frames(&mut h, 2);
+    assert_eq!(h.app.top_name(), "lesson");
+    assert!(
+        h.app.ctx.game.run.is_none(),
+        "the practice tide is thrown away"
+    );
+    assert!(h.app.ctx.game.report.is_none());
+    assert_eq!(h.app.ctx.game.profile.tides, 0);
+    // Enter practises again, straight onto the water.
+    h.press(Key::Return);
+    frames(&mut h, 2);
+    assert_eq!(h.app.top_name(), "activity");
+}
+
+#[test]
+fn what_now_answers_in_every_contest() {
+    let kinds = [
+        Kind::Race,
+        Kind::Slalom,
+        Kind::Dive,
+        Kind::Storm,
+        Kind::Fishing,
+        Kind::Rescue,
+        Kind::Salvage,
+        Kind::Reef,
+    ];
+    for kind in kinds {
+        let mut h = start(Contest::Plain(kind), "skiff", 7);
+        h.press(Key::H);
+        frames(&mut h, 1);
+        let line = last_line(&h);
+        assert!(line.len() > 15, "{kind:?} advice: {line:?}");
+        assert!(
+            !line.contains('{'),
+            "{kind:?} advice names its keys: {line}"
+        );
+    }
+}

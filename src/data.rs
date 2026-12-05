@@ -184,12 +184,18 @@ pub fn content() -> &'static Content {
 
 pub fn vessel(id: &str) -> &'static Vessel {
     let c = content();
-    c.vessels.iter().find(|v| v.id == id).unwrap_or(&c.vessels[0])
+    c.vessels
+        .iter()
+        .find(|v| v.id == id)
+        .unwrap_or(&c.vessels[0])
 }
 
 pub fn region(id: &str) -> &'static Region {
     let c = content();
-    c.regions.iter().find(|r| r.id == id).unwrap_or(&c.regions[0])
+    c.regions
+        .iter()
+        .find(|r| r.id == id)
+        .unwrap_or(&c.regions[0])
 }
 
 pub fn boon(id: &str) -> Option<&'static Boon> {

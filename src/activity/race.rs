@@ -62,8 +62,12 @@ pub struct Race {
 fn rival_names(contest: Contest) -> Vec<&'static str> {
     match contest {
         Contest::Elite(Elite::CassMatch) => vec!["Cass"],
-        Contest::Elite(Elite::FogRegatta) => vec!["the grey launch", "the twin-engine", "the old trawler"],
-        Contest::Boss(Boss::Regatta) => vec!["the champion", "Marlowe", "the Pike sisters", "Dunne"],
+        Contest::Elite(Elite::FogRegatta) => {
+            vec!["the grey launch", "the twin-engine", "the old trawler"]
+        }
+        Contest::Boss(Boss::Regatta) => {
+            vec!["the champion", "Marlowe", "the Pike sisters", "Dunne"]
+        }
         _ => vec!["the red boat", "the blue boat", "the green boat"],
     }
 }
@@ -143,7 +147,11 @@ impl Race {
 
     fn progress(lap: u32, next: usize, pos: P, marks: &[P]) -> f32 {
         let n = marks.len();
-        let prev = if next == 0 { (0.0, 0.0) } else { marks[next - 1] };
+        let prev = if next == 0 {
+            (0.0, 0.0)
+        } else {
+            marks[next - 1]
+        };
         let leg = dist(prev, marks[next]).max(1.0);
         let along = 1.0 - (dist(pos, marks[next]) / leg).min(1.0);
         (lap - 1) as f32 * n as f32 + next as f32 + along
@@ -198,7 +206,12 @@ impl Race {
             r.pos.0 += d.0 * r.speed * dt + self.gust.0 * 0.5 * dt;
             r.pos.1 += d.1 * r.speed * dt + self.gust.1 * 0.5 * dt;
             r.wobble -= dt;
-            if r.wobble <= 0.0 && env.run.rng.chance(0.03 * dt * env.run.sea.roughness() * 4.0) {
+            if r.wobble <= 0.0
+                && env
+                    .run
+                    .rng
+                    .chance(0.03 * dt * env.run.sea.roughness() * 4.0)
+            {
                 r.wobble = 1.2;
             }
             if dist(r.pos, target) < ROUND {
@@ -212,7 +225,11 @@ impl Race {
                         if self.finishers == 1 {
                             self.winner = Some((r.name, self.clock));
                         }
-                        call(ctx, Say::Call, format!("{} crosses the line.", crate::words::sentence(r.name)));
+                        call(
+                            ctx,
+                            Say::Call,
+                            format!("{} crosses the line.", crate::words::sentence(r.name)),
+                        );
                     }
                 }
             }
@@ -223,7 +240,11 @@ impl Race {
                 let near = dist(r.pos, self.helm.pos);
                 let lit = env.handling.lantern || env.flare > 0.0;
                 let ears = env.run.has_tag("fog_ears");
-                let v = if ears || near < 30.0 || (lit && near < 60.0) { 1.0 } else { 0.0 };
+                let v = if ears || near < 30.0 || (lit && near < 60.0) {
+                    1.0
+                } else {
+                    0.0
+                };
                 ctx.audio.set_volume(r.sound, v);
             }
         }
@@ -300,9 +321,15 @@ impl Race {
         let tenths = (self.clock * 10.0).round() as i64;
         if win || (podium && !must_win) {
             let base = if win { 10.0 } else { 6.0 } * env.difficulty;
-            let r = Report::new(true, format!("You finish {ordinal} of {field}, in {:.1} seconds.", self.clock))
-                .renown(if win { 3 } else { 1 })
-                .best("best_race", tenths, true);
+            let r = Report::new(
+                true,
+                format!(
+                    "You finish {ordinal} of {field}, in {:.1} seconds.",
+                    self.clock
+                ),
+            )
+            .renown(if win { 3 } else { 1 })
+            .best("best_race", tenths, true);
             let mut r = if win { r.stat("races_won", 1) } else { r };
             r.salvage = base.round() as i32;
             r
@@ -314,12 +341,13 @@ impl Race {
                 ),
                 None => String::new(),
             };
-            Report::new(false, format!("You finish {ordinal} of {field}.{behind}"))
-                .detail(if must_win {
+            Report::new(false, format!("You finish {ordinal} of {field}.{behind}")).detail(
+                if must_win {
                     "Nothing but the win counts here."
                 } else {
                     "Not this time. The water remembers the line you took."
-                })
+                },
+            )
         }
     }
 }
@@ -383,9 +411,12 @@ impl Play for Race {
             self.bells.push(s);
         }
         for r in &mut self.rivals {
-            r.sound = ctx
-                .audio
-                .start_voice(helm::rival_engine, &[("rpm", 0.0)], Some(at(r.pos)), Bus::EFFECTS);
+            r.sound = ctx.audio.start_voice(
+                helm::rival_engine,
+                &[("rpm", 0.0)],
+                Some(at(r.pos)),
+                Bus::EFFECTS,
+            );
         }
         self.ring(ctx);
         let first = where_is(self.helm.pos, self.helm.heading, self.marks[0]);
@@ -409,7 +440,11 @@ impl Play for Race {
             answer(ctx, "No grit left to burn.");
             return;
         }
-        self.helm.boost = if env.run.has_tag("fog_ears") { 3.5 } else { 2.5 };
+        self.helm.boost = if env.run.has_tag("fog_ears") {
+            3.5
+        } else {
+            2.5
+        };
         self.boost_in = 4.0;
         ctx.audio.play("sfx/boost", Bus::EFFECTS);
         ctx.rumble(hearken::rumble::Effect::bump(0.5));
@@ -439,11 +474,23 @@ impl Play for Race {
         if env.distance_calls {
             if d < 40.0 && !self.called_near {
                 self.called_near = true;
-                call(ctx, Say::Guide, format!("{} metres to {}.", 40, self.mark_name(self.next)));
+                call(
+                    ctx,
+                    Say::Guide,
+                    format!(
+                        "{} to {}.",
+                        crate::words::sentence(&crate::words::metres(40.0)),
+                        self.mark_name(self.next)
+                    ),
+                );
             }
             if d < 20.0 && !self.called_close {
                 self.called_close = true;
-                call(ctx, Say::Guide, "Twenty.");
+                call(
+                    ctx,
+                    Say::Guide,
+                    format!("{}.", crate::words::sentence(&crate::words::metres(20.0))),
+                );
             }
         }
         if d < ROUND {
@@ -465,10 +512,18 @@ impl Play for Race {
                     return Some(self.report(env));
                 }
                 let place = crate::words::ordinal(self.standing() as i64);
-                call(ctx, Say::Call, format!("Lap {} of {}. Running {place}.", self.lap, self.laps));
+                call(
+                    ctx,
+                    Say::Call,
+                    format!("Lap {} of {}. Running {place}.", self.lap, self.laps),
+                );
             } else {
                 let place = crate::words::ordinal(self.standing() as i64);
-                call(ctx, Say::Call, format!("Rounded. {place}. Next, {}.", self.mark_name(self.next)));
+                call(
+                    ctx,
+                    Say::Call,
+                    format!("Rounded. {place}. Next, {}.", self.mark_name(self.next)),
+                );
             }
             self.ring(ctx);
             self.guide_in = 3.0;
@@ -476,15 +531,28 @@ impl Play for Race {
         self.guide_in -= dt;
         if self.guide_in <= 0.0 {
             self.guide_in = 3.0;
-            let off = turn_to(self.helm.heading, bearing(self.helm.pos, self.marks[self.next]));
+            let off = turn_to(
+                self.helm.heading,
+                bearing(self.helm.pos, self.marks[self.next]),
+            );
             if off.abs() > 50.0 {
                 let w = where_is(self.helm.pos, self.helm.heading, self.marks[self.next]);
-                call(ctx, Say::Guide, format!("{} is {w}.", crate::words::sentence(&self.mark_name(self.next))));
+                call(
+                    ctx,
+                    Say::Guide,
+                    format!(
+                        "{} is {w}.",
+                        crate::words::sentence(&self.mark_name(self.next))
+                    ),
+                );
             }
         }
         if self.clock > self.limit {
             self.place = self.rivals.len() + 1;
-            return Some(Report::new(false, "The committee boat sounds its horn. The race is over without you."));
+            return Some(Report::new(
+                false,
+                "The committee boat sounds its horn. The race is over without you.",
+            ));
         }
         None
     }
@@ -512,18 +580,58 @@ impl Play for Race {
         )
     }
 
+    fn advice(&self, env: &Env) -> String {
+        let mark = self.marks[self.next];
+        let mut s = helm::steer_to(&self.helm, mark, &self.mark_name(self.next));
+        let d = dist(self.helm.pos, mark);
+        let ahead_now = turn_to(self.helm.heading, bearing(self.helm.pos, mark)).abs() < 15.0;
+        if d < ROUND * 2.5 {
+            s.push_str(&format!(
+                " Round it close: within {} counts.",
+                crate::words::metres(ROUND)
+            ));
+        } else if ahead_now
+            && self.helm.throttle >= 0.9
+            && self.standing() > 1
+            && (env.run.grit > 0 || env.free_boosts > 0)
+            && self.helm.boost <= 0.0
+        {
+            s.push_str(" A straight run: {Act} burns a grit for a burst.");
+        }
+        if self.fog {
+            s.push_str(
+                " In fog you only hear a rival close by. Steer off an engine that grows loud.",
+            );
+        }
+        s
+    }
+
     fn sonar(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env) {
         let me = self.helm.pos;
         let h = self.helm.heading;
         let mut near: Vec<(f32, String)> = self
             .rivals
             .iter()
-            .filter(|r| !self.fog || dist(me, r.pos) < 30.0 || env.handling.lantern || env.run.has_tag("fog_ears"))
-            .map(|r| (dist(me, r.pos), format!("{}, {}", r.name, where_is(me, h, r.pos))))
+            .filter(|r| {
+                !self.fog
+                    || dist(me, r.pos) < 30.0
+                    || env.handling.lantern
+                    || env.run.has_tag("fog_ears")
+            })
+            .map(|r| {
+                (
+                    dist(me, r.pos),
+                    format!("{}, {}", r.name, where_is(me, h, r.pos)),
+                )
+            })
             .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut parts: Vec<String> = near.into_iter().take(3).map(|x| x.1).collect();
-        parts.push(format!("{}, {}", self.mark_name(self.next), where_is(me, h, self.marks[self.next])));
+        parts.push(format!(
+            "{}, {}",
+            self.mark_name(self.next),
+            where_is(me, h, self.marks[self.next])
+        ));
         answer(ctx, crate::words::sentences(&parts));
     }
 
@@ -559,7 +667,11 @@ impl Play for Race {
         pts.push(self.helm.pos);
         let v = View::fit(&pts, 25.0);
         for (i, m) in self.marks.iter().enumerate() {
-            let c = if i == self.next { helm::MARK } else { [140, 120, 70] };
+            let c = if i == self.next {
+                helm::MARK
+            } else {
+                [140, 120, 70]
+            };
             v.dot(s, *m, if i == self.next { 9.0 } else { 6.0 }, c);
             v.tag(s, *m, &format!("{}", i + 1), c);
         }
