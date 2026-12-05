@@ -133,7 +133,7 @@ impl Qualities {
 
 /// What a storylet or a choice changes.
 #[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct Effects {
     pub set: BTreeMap<String, i64>,
     pub add: BTreeMap<String, i64>,
@@ -171,6 +171,7 @@ impl Effects {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Choice {
     pub label: String,
     #[serde(default)]
@@ -185,6 +186,7 @@ pub struct Choice {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Storylet {
     pub id: String,
     #[serde(default = "misc")]
@@ -271,12 +273,12 @@ pub fn story() -> &'static Story {
                 s.source = name;
             }
             for s in parsed {
-                if let Some(old) = storylets.iter_mut().find(|o| o.id == s.id) {
-                    log::warn!("storylet {} appears twice; the later one wins", s.id);
-                    *old = s;
-                } else {
-                    storylets.push(s);
-                }
+                assert!(
+                    storylets.iter().all(|o| o.id != s.id),
+                    "storylet {} appears twice",
+                    s.id
+                );
+                storylets.push(s);
             }
         }
         Story { storylets }

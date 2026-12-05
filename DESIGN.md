@@ -37,17 +37,52 @@ roguelites and nautical narrative games work:
 ### From audio games (Top Speed, Sequence Storm, A Hero's Call)
 - **Stereo pan carries position, pitch carries depth/tension**, and every
   audio cue has a spoken twin so no information is audio-only.
-- **Universal keys** (R repeat, T status, H help), first-letter menu
+- **Universal keys** (R repeat, T status, F1 help), first-letter menu
   navigation, pause-anywhere, and abandon-anywhere (never a softlock).
-- **Synthesized cues** (numpy, streamed through BASS via sound_lib with a
-  pygame.mixer fallback — Freight Fate's audio engine architecture) — no
-  assets needed, and cue timbres stay consistent across activities. On the
-  BASS path, pan and volume are channel attributes rather than baked into
-  samples, so one cached mono buffer serves every position. With no audio
-  device, BASS's no-sound device keeps the full pipeline running headless.
-- **Speech through the player's own screen reader** via Prism, exactly as
-  Freight Fate does: runtime-validated backend choice with priority
-  fallback, env-var override, and silent-safe failure.
+- **Every sound is placed in space.** Contests run on Hearken's positioned
+  audio: the listener sits on your boat facing your heading, so a bell at
+  2 o'clock is heard there, and anything behind you is muffled.
+- **Speech through the player's own screen reader**, through Hearken, with
+  three verbosity levels that turn routine calls into a tick without ever
+  dropping a warning.
+
+## Contests: the roguelike layer
+
+Every heading on the chart that is not a menu is a contest, and every
+contest is a small real-time game with its own rules (`src/activity/`).
+They share one shape, `ActivityScreen`: intro, countdown, play, result,
+with status, compass, a listen around, stores and pause working the same
+everywhere. A contest borrows the tide out of the world while it runs and
+hands it back with a `Report`, which the chart turns into renown, salvage,
+stats and bests.
+
+- **Race and slalom** put you at a helm (`helm.rs`) with real handling: top
+  speed, acceleration, turn rate, wave angle, seats and jump strength come
+  from the vessel.
+- **The dive** is a maze of compartments over two or three decks, swum by
+  the compass, with breath as the clock.
+- **The storm** is about angle: meet a swell within your wave angle or take
+  it on the beam. Bracing halves a hit.
+- **Fishing** is aim, cast power, a strike window and a tension fight.
+- **Rescue** is seats, cold timers and coming alongside slowly.
+- **Salvage** is a chase against sinking crates.
+
+Elites and wardens are the same contests with a rule changed: a shark that
+pathfinds through the wreck but cannot enter tight squeezes, timbers that
+creak and then close passages, a leviathan you shelter from, a crosscurrent,
+a rip, a giant fish that waits for slack, a waterspout, a fog that hides
+rivals, a ferry to follow, a whirlpool that pulls.
+
+## Everything you earn changes play
+
+Each vessel has one trait used by the contests (the skiff halves its first
+hit, the Pelican halves broadside damage and seats four, the Dredger's
+winch, the Swift drafts, Lantern Jane calls dangers). Tidings are modifiers
+and tags that contests read directly: `wave_angle`, `breath`,
+`current_resist`, `free_miss`, `tight_line`, `shark_skin`, `no_throw`,
+`quick_haul`, `hazard_sense`, `fog_ears`, `reroll_fail`. Beating an elite
+unlocks its Tiding for future tides. Gear works the same way and lasts
+between tides.
 
 ## The story architecture
 
@@ -84,19 +119,16 @@ Failbetter engine.
 
 ## The soundtrack
 
-Eighteen tracks, all procedural: `core/composer.py` renders each spec in
-`data/music.json` (tempo, root, mode, chord progression in scale degrees,
-and six voices — pad, bass, arp, melody, percussion, surf) to a seeded,
-deterministic stereo WAV. Specs are the source of truth; audio is a build
-artifact cached in `assets/music/` (gitignored). Region themes darken with
-depth (lydian Shallows → whole-tone Glass Squall), each activity has its
-own tempo and temperament, and the run endings get somber, warm, and
-triumphant pieces respectively.
+Eighteen tracks, all procedural: `tools/legacy_synth/composer.py` renders
+each spec in `data/music.json` (tempo, root, mode, chord progression in
+scale degrees, and six voices) to a seeded, deterministic stereo file, and
+`tools/render_sounds.py --music` writes them to `sounds/music/`. Region
+themes darken with depth (lydian Shallows to whole-tone Glass Squall),
+each contest has its own tempo and temperament, and the run endings get
+somber, warm and triumphant pieces.
 
-Accessibility rule for music: it is atmosphere only. Every piece of
-information the score hints at (region, danger, outcome) is also spoken,
-music defaults to a low mix under speech and cues, and F2/F3/F4 control it
-from anywhere without entering a menu.
+Music is atmosphere only. Everything the score hints at (region, danger,
+outcome) is also spoken.
 
 ## Setting and era
 
@@ -136,7 +168,9 @@ new gadget against the lists above.
 
 ## Extending the corpus
 
-Add a JSON file to `data/story/`. The integrity tests enforce: unique ids,
-resolvable `goto` targets, known effect keys, recognized requirement shapes,
-and that every almanac page is obtainable. The reachability test walks the
-main spine end to end.
+Add a JSON file to `data/story/` and list it in `FILES` in
+`src/story.rs`. Unknown fields fail to load, so a typo in an effect or a
+requirement shows up at once. `tests/story.rs` checks unique ids, that
+every `goto` lands, that every warden and elite hook has a storylet, and
+that every Almanac page can be found. Elite hooks (`elite_<id>`) and warden
+hooks (`boss_<id>`) are where new story for those fights goes.
