@@ -42,7 +42,7 @@ Races, slaloms, storms, rescues and salvage all put you at a helm. Hold Left and
 
 ## Boat race
 
-Buoys ring their bells: the next mark is loud, the one after it soft. Round each mark close by, in order, for two laps. Rivals' engines are higher and harsher than yours. Space burns 1 grit for a burst of speed. Bumping a rival costs hull. An everyday race needs a podium place; an elite or warden race needs the win.
+Buoys ring their bells: the next mark is loud, the one after it soft. Round each mark close by, in order, for two laps. Rivals' engines are higher and harsher than yours. Space burns 1 grit for a burst of speed. Rubbing against a rival slows you both; ramming one at speed costs hull. An everyday race needs a podium place; an elite or warden race needs the win.
 
 ## Jet ski slalom
 
@@ -64,7 +64,7 @@ A reef channel is the same water with rocks on both sides of a winding gap.
 
 Schools bubble where they feed. Left and Right turn the rod. C names each school and how far it lies from the rod. Hold Space to load a cast and let go to throw; the longer you hold, the further it flies. A cast right on a school bites soonest.
 
-Nibbles are soft and only tease. A bite is a hard knock: press Space at once to strike. Then fight. The line sings higher as it tightens. Up reels in, Down gives line. When the fish runs left or right, hold the other way. Too tight and the line snaps. Too slack for too long and the hook falls out. Land two fish to win, three for the full prize.
+Nibbles are soft and only tease. A bite is a hard knock: press Space at once to strike. Then fight. The line sings higher as it tightens. Up reels in, Down gives line. When the fish runs left or right, hold the other way. Past breaking strain the line creaks: give line at once, or it snaps. Too slack for too long and the hook falls out. Land two fish to win, three for the full prize.
 
 ## Rescue
 
