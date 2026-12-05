@@ -215,7 +215,8 @@ impl Race {
             if self.fog {
                 let near = dist(r.pos, self.helm.pos);
                 let lit = env.handling.lantern || env.flare > 0.0;
-                let v = if near < 30.0 || (lit && near < 60.0) { 1.0 } else { 0.0 };
+                let ears = env.run.has_tag("fog_ears");
+                let v = if ears || near < 30.0 || (lit && near < 60.0) { 1.0 } else { 0.0 };
                 ctx.audio.set_volume(r.sound, v);
             }
         }
@@ -378,7 +379,7 @@ impl Play for Race {
             answer(ctx, "No grit left to burn.");
             return;
         }
-        self.helm.boost = 2.5;
+        self.helm.boost = if env.run.has_tag("fog_ears") { 3.5 } else { 2.5 };
         self.boost_in = 4.0;
         ctx.audio.play("sfx/boost", Bus::EFFECTS);
         ctx.rumble(hearken::rumble::Effect::bump(0.5));
@@ -417,6 +418,11 @@ impl Play for Race {
         }
         if d < ROUND {
             ctx.audio.play_at("sfx/gate", at(target), Bus::EFFECTS);
+            if d < 6.0 && env.run.has_tag("tight_line") {
+                self.helm.boost = self.helm.boost.max(1.5);
+                ctx.audio.play("sfx/boost", Bus::EFFECTS);
+                call(ctx, Say::Call, "Tight line! A free burst.");
+            }
             self.next += 1;
             self.called_near = false;
             self.called_close = false;
@@ -482,7 +488,7 @@ impl Play for Race {
         let mut near: Vec<(f32, String)> = self
             .rivals
             .iter()
-            .filter(|r| !self.fog || dist(me, r.pos) < 30.0 || env.handling.lantern)
+            .filter(|r| !self.fog || dist(me, r.pos) < 30.0 || env.handling.lantern || env.run.has_tag("fog_ears"))
             .map(|r| (dist(me, r.pos), format!("{}, {}", r.name, where_is(me, h, r.pos))))
             .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0));

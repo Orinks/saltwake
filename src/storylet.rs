@@ -42,13 +42,6 @@ impl StoryletScreen {
         }
     }
 
-    /// What happens when the storylet closes, in place of going back to the
-    /// screen beneath.
-    pub fn then(mut self, f: impl FnMut(&mut Ctx<Saltwake>) + 'static) -> Self {
-        self.then = Some(Box::new(f));
-        self
-    }
-
     /// Marks the storylet seen, applies its effects and speaks its opening.
     fn begin(&mut self, ctx: &mut Ctx<Saltwake>, queued: bool) {
         let s = self.storylet;

@@ -46,7 +46,7 @@ pub fn vessel_trait(id: &str) -> &'static str {
         "skiff" => "Forgiving: the first hull hit in each contest does half damage. Steady and middling at everything.",
         "wavecutter" => "A jet ski: turns and leaps quickest and scores double for jumps, but carries one swimmer and feels every wave.",
         "pelican" => "Twin hulls: slow, but broadside waves do half damage, and it carries four swimmers.",
-        "dredger" => "A winch: a dive's haul never slows you or costs breath, its sonar reaches twice as far, and drifting salvage comes aboard by itself when you pass close.",
+        "dredger" => "A winch: the strongbox never slows a dive or costs extra breath, every cache found below is worth one more, and drifting crates come aboard at any speed from further off.",
         "swift" => "The fastest hull on the coast, and it drafts: run close behind a rival and you gain speed.",
         "lantern_jane" => "Her lantern: in storms and fog it calls the nearest danger before you reach it. Sure in every water.",
         _ => "",
