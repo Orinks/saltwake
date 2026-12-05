@@ -13,7 +13,7 @@
       "id": "brass_compass",
       "name": "Brass Compass",
       "cost": 35,
-      "description": "It points home, mostly. The chart tells you more about each heading before you choose: the sea state and what waits there.",
+      "description": "It points home, mostly. Each heading's help also names the leg beyond it, and reef channels warn how ugly they sound.",
       "modifiers": {
         "scout": 1
       }

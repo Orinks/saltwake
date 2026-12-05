@@ -319,7 +319,7 @@ impl Play for Race {
     }
 
     fn controls(&self) -> String {
-        "Hold Left and Right to steer, Up and Down to open and close the throttle. Space burns a grit for a burst of speed.".into()
+        "Hold {Left} and {Right} to steer, {Up} and {Down} to open and close the throttle. {Act} burns a grit for a burst of speed.".into()
     }
 
     fn music(&self) -> &'static str {

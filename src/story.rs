@@ -237,6 +237,7 @@ const FILES: &[(&str, &str)] = &[
     ("sea_events", include_str!("../data/story/sea_events.json")),
     ("beacons", include_str!("../data/story/beacons.json")),
     ("bosses", include_str!("../data/story/bosses.json")),
+    ("elites", include_str!("../data/story/elites.json")),
     ("wrecks", include_str!("../data/story/wrecks.json")),
     ("homecomings", include_str!("../data/story/homecomings.json")),
     ("victory", include_str!("../data/story/victory.json")),

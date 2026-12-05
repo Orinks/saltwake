@@ -300,12 +300,12 @@ impl Play for Storm {
             _ => "Make for the foghorn.",
         };
         format!(
-            "{goal} Swells are called from where they come: turn to meet them bow-first. On the beam, they break over you. Press Space to brace just before one lands."
+            "{goal} Swells are called from where they come: turn to meet them bow-first. On the beam, they break over you. Press {{Act}} to brace just before one lands."
         )
     }
 
     fn controls(&self) -> String {
-        "Hold Left and Right to steer, Up and Down for the throttle. Space braces.".into()
+        "Hold {Left} and {Right} to steer, {Up} and {Down} for the throttle. {Act} braces.".into()
     }
 
     fn music(&self) -> &'static str {

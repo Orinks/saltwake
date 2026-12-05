@@ -1,0 +1,93 @@
+{
+  "storylets": [
+    {
+      "id": "elite_cass_first",
+      "arc": "elites",
+      "where": "elite_cass_match",
+      "priority": 50,
+      "once": true,
+      "title": "Cass Veyle's match race.",
+      "speaker": "Cass",
+      "pages": [
+        "Cass Veyle idles on the start line with one boot up on the gunwale, as if she has been waiting all morning and enjoyed every minute of it. 'Two boats, one course, no excuses. Round the marks tight, Tideborn. I always do.'"
+      ]
+    },
+    {
+      "id": "elite_shark_first",
+      "arc": "elites",
+      "where": "elite_sandbar_shark",
+      "priority": 50,
+      "once": true,
+      "title": "The Sandbar Shark.",
+      "pages": [
+        "A fin cuts slow circles over a wreck on the sandbar. The fishermen call her the Lodger: she moved into the hull years ago and charges rent in blood. The narrow places inside are too tight for her. Remember them."
+      ]
+    },
+    {
+      "id": "elite_crosscurrent_first",
+      "arc": "elites",
+      "where": "elite_crosscurrent",
+      "priority": 50,
+      "once": true,
+      "title": "The Crosscurrent Slalom.",
+      "pages": [
+        "Someone has laid a slalom across the worst water in the Chop, where two tides argue and neither wins. The gates lean with the current. So will you."
+      ]
+    },
+    {
+      "id": "elite_riptide_first",
+      "arc": "elites",
+      "where": "elite_riptide",
+      "priority": 50,
+      "once": true,
+      "title": "The Riptide.",
+      "pages": [
+        "A pleasure launch has gone over inside a rip. Four heads in the water, and every one of them is being carried out to sea faster than they can swim. The lifeboat is waiting at the edge of the rip, where it is safe. You are not."
+      ]
+    },
+    {
+      "id": "elite_gnasher_first",
+      "arc": "elites",
+      "where": "elite_old_gnasher",
+      "priority": 50,
+      "once": true,
+      "title": "Old Gnasher.",
+      "pages": [
+        "Every rod in Wreckwater has a story about Old Gnasher, the grouper in the hole by the boiler wreck, and every story ends with a snapped line. Bubbles rise where he feeds. He is patient, and he waits for slack."
+      ]
+    },
+    {
+      "id": "elite_hulk_first",
+      "arc": "elites",
+      "where": "elite_collapsing_hulk",
+      "priority": 50,
+      "once": true,
+      "title": "The Collapsing Hulk.",
+      "pages": [
+        "The wreck groans as it settles, and the groan does not stop. Whatever is in her strongbox, it is going to be under a ton of timber by evening. Listen for the creak: the beam over your head speaks before it falls."
+      ]
+    },
+    {
+      "id": "elite_spout_first",
+      "arc": "elites",
+      "where": "elite_waterspout",
+      "priority": 50,
+      "once": true,
+      "title": "The Waterspout.",
+      "pages": [
+        "A grey column joins the sea to the cloud and walks the water like something looking for a dropped coin. It finds warm things. Your engine is warm."
+      ]
+    },
+    {
+      "id": "elite_fog_first",
+      "arc": "elites",
+      "where": "elite_fog_regatta",
+      "priority": 50,
+      "once": true,
+      "title": "The Fog Regatta.",
+      "pages": [
+        "Engines in the fog bank, racing, and not one of them visible. The Squall crews run this race blind every year, by bells and by ear. Out here you will only hear a rival when it is almost on top of you."
+      ]
+    }
+  ]
+}

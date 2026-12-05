@@ -98,7 +98,7 @@ pub fn rows(mut rows: Vec<SettingsRow<Saltwake>>) -> Vec<SettingsRow<Saltwake>> 
             ctx.say(format!("Centre the rudder: {}.", rudder_value(ctx)));
         },
     )
-    .help("On, the boat runs straight when you let go of Left and Right. Off, the rudder stays where you leave it.")
+    .help("On, the boat runs straight when you let go of the steering keys. Off, the rudder stays where you leave it.")
     .adjustable(|_s: &mut Screen, ctx: &mut Ctx<Saltwake>, _d| toggle_rudder(ctx));
     let calls = MenuItem::new(
         Label::dynamic(|_s: &Screen, ctx: &Ctx<Saltwake>| {

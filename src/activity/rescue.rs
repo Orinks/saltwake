@@ -145,14 +145,14 @@ impl Play for Rescue {
             ""
         };
         format!(
-            "{} people in the water, calling. The cold takes them one by one, and their calls fade as it does. Come alongside at a crawl and hold Space to haul. You have {}; the lifeboat's horn takes them off you.{rip}",
+            "{} people in the water, calling. The cold takes them one by one, and their calls fade as it does. Come alongside at a crawl and hold {{Act}} to haul. You have {}; the lifeboat's horn takes them off you.{rip}",
             self.swimmers.len(),
             crate::words::count(self.seats as i64, "seat", "seats")
         )
     }
 
     fn controls(&self) -> String {
-        "Hold Left and Right to steer, Up and Down for the throttle. Hold Space alongside a swimmer to haul them aboard.".into()
+        "Hold {Left} and {Right} to steer, {Up} and {Down} for the throttle. Hold {Act} alongside a swimmer to haul them aboard.".into()
     }
 
     fn music(&self) -> &'static str {

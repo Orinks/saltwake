@@ -125,3 +125,18 @@ fn every_contest_ends_and_hands_the_tide_back() {
         assert_eq!(report.contest, contest);
     }
 }
+
+#[test]
+fn intros_name_the_players_keys() {
+    let mut h = Headless::<Saltwake>::new(World::default(), Title::new());
+    let profile = Profile::default();
+    let ctx = &mut h.app.ctx;
+    ctx.game.run = Some(Run::new(&profile, vec!["shallows".into()], Rng::new(5)));
+    let screen = ActivityScreen::new(ctx, Contest::Plain(Kind::Dive)).unwrap();
+    ctx.push(screen);
+    h.clear();
+    h.frame(1.0 / 30.0);
+    let said = h.spoken().join(" ");
+    assert!(!said.contains('{'), "{said}");
+    assert!(said.contains("Page Down") || said.contains("Page down"), "{said}");
+}

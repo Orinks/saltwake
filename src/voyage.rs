@@ -424,6 +424,14 @@ impl Menu for Voyage {
         match self.mode {
             Mode::Row => {
                 let scout = run.modifier("scout") > 0.0;
+                // The brass compass reads the leg after this one too.
+                let beyond = match run.chart.get(run.row_index + 1) {
+                    Some(next) if scout => {
+                        let names: Vec<String> = next.iter().map(|n| n.heading(true)).collect();
+                        format!(" Beyond this leg: {}.", crate::words::join_and(&names))
+                    }
+                    _ => String::new(),
+                };
                 run.row()
                     .iter()
                     .map(|&node| {
@@ -443,7 +451,7 @@ impl Menu for Voyage {
                         MenuItem::new(crate::words::sentence(&node.heading(scout)), move |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
                             s.resolve(ctx, node)
                         })
-                        .help(format!("{help} T for status, B for stores."))
+                        .help(crate::keys(ctx, &format!("{help}{beyond} {{Status}} for status, {{Stores}} for stores.")))
                     })
                     .collect()
             }
@@ -475,8 +483,8 @@ impl Menu for Voyage {
         ctx.push(crate::activity::VoyagePause::new());
     }
 
-    fn help(&self, _ctx: &Ctx<Saltwake>) -> String {
-        "Up and Down move between headings, Enter commits to one. F1 on a heading says what it is. T for status, B for stores, Escape for the pause menu.".into()
+    fn help(&self, ctx: &Ctx<Saltwake>) -> String {
+        crate::keys(ctx, "Up and Down move between headings, Enter commits to one. F1 on a heading says what it is. {Status} for status, {Stores} for stores, Escape for the pause menu.")
     }
 }
 

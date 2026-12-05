@@ -191,6 +191,39 @@ pub enum Control {
     Repeat,
 }
 
+/// Puts the player's own bindings into text: `{Act}` becomes whatever
+/// Act is bound to, capitalised where it opens a sentence.
+pub fn keys(ctx: &Ctx<Saltwake>, text: &str) -> String {
+    const ALL: [(&str, Control); 12] = [
+        ("{Left}", Control::Left),
+        ("{Right}", Control::Right),
+        ("{Up}", Control::Up),
+        ("{Down}", Control::Down),
+        ("{Act}", Control::Act),
+        ("{Sonar}", Control::Sonar),
+        ("{Descend}", Control::Descend),
+        ("{Ascend}", Control::Ascend),
+        ("{Compass}", Control::Compass),
+        ("{Status}", Control::Status),
+        ("{Stores}", Control::Stores),
+        ("{Repeat}", Control::Repeat),
+    ];
+    if !text.contains('{') {
+        return text.to_string();
+    }
+    let mut out = text.to_string();
+    for (token, action) in ALL {
+        while let Some(i) = out.find(token) {
+            let name = ctx.control_name(action);
+            let before = out[..i].trim_end();
+            let opens = before.is_empty() || before.ends_with(['.', '!', '?', ':']);
+            let name = if opens { hearken::text::sentence_start(&name) } else { name };
+            out.replace_range(i..i + token.len(), &name);
+        }
+    }
+    out
+}
+
 impl Action for Control {
     fn all() -> &'static [Self] {
         &[

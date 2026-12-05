@@ -399,7 +399,7 @@ impl Play for Fishing {
     }
 
     fn controls(&self) -> String {
-        "Left and Right turn the rod. Hold Space to load a cast, let go to throw. Space strikes a bite. In the fight, Up reels, Down gives line, and Left or Right pull against a run.".into()
+        "{Left} and {Right} turn the rod. Hold {Act} to load a cast, and let go to throw. {Act} strikes a bite. In the fight, {Up} reels, {Down} gives line, and {Left} or {Right} pull against a run.".into()
     }
 
     fn music(&self) -> &'static str {

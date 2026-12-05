@@ -428,10 +428,10 @@ impl Dive {
             call(ctx, Say::Find, found.join(" "));
         }
         if up_here {
-            call(ctx, Say::Find, if self.deck == 0 { "The anchor line. Page Up to surface." } else { "The hatch up." });
+            call(ctx, Say::Find, if self.deck == 0 { "The anchor line. {Ascend} surfaces." } else { "The hatch up." });
         }
         if down_here {
-            call(ctx, Say::Find, "A hatch down. Page Down to go through.");
+            call(ctx, Say::Find, "A hatch down. {Descend} goes through.");
         }
         if tight {
             call(ctx, Say::Guide, "A tight squeeze.");
@@ -653,7 +653,7 @@ impl Play for Dive {
     }
 
     fn controls(&self) -> String {
-        "Arrows swim one compartment by the compass, north towards the bow. Page Down goes through a hatch, Page Up goes back up or surfaces at the anchor line. Space feels around.".into()
+        "{Up}, {Right}, {Down} and {Left} swim one compartment north, east, south or west; north is towards the bow. {Descend} goes through a hatch. {Ascend} goes back up, or surfaces at the anchor line. {Act} feels around.".into()
     }
 
     fn music(&self) -> &'static str {

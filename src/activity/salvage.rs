@@ -119,7 +119,7 @@ impl Play for Salvage {
     }
 
     fn controls(&self) -> String {
-        "Hold Left and Right to steer, Up and Down for the throttle. Space bursts a grit for speed.".into()
+        "Hold {Left} and {Right} to steer, {Up} and {Down} for the throttle. {Act} bursts a grit for speed.".into()
     }
 
     fn music(&self) -> &'static str {

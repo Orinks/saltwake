@@ -2,7 +2,7 @@
 //!
 //! The next gate rings a bright bell from its middle; pass between its two
 //! buoys. A missed gate costs three seconds. Wakes cross the course: hit
-//! one and press Space as you crest it to jump for trick points.
+//! one and press {Act} as you crest it to jump for trick points.
 
 use hearken::audio::Start;
 use hearken::visuals::Scene;
@@ -143,14 +143,14 @@ impl Play for Slalom {
             ""
         };
         format!(
-            "{} gates. The next one rings from its middle: pass between its buoys. A miss costs three seconds. Beat {:.0} seconds. Wakes cross the course; press Space as you crest one to jump for trick points.{extra}",
+            "{} gates. The next one rings from its middle: pass between its buoys. A miss costs three seconds. Beat {:.0} seconds. Wakes cross the course; press {{Act}} as you crest one to jump for trick points.{extra}",
             self.gates.len(),
             self.par
         )
     }
 
     fn controls(&self) -> String {
-        "Hold Left and Right to steer, Up and Down for the throttle. Space jumps a wake, or burns a grit for speed on flat water.".into()
+        "Hold {Left} and {Right} to steer, {Up} and {Down} for the throttle. {Act} jumps a wake, or burns a grit for speed on flat water.".into()
     }
 
     fn music(&self) -> &'static str {

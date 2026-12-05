@@ -179,11 +179,13 @@ pub trait Play {
 
 /// Speaks a gameplay line on the event voice.
 pub fn call(ctx: &mut Ctx<Saltwake>, cat: Say, text: impl Into<String>) {
+    let text = crate::keys(ctx, &text.into());
     ctx.say_event_with(text, SayEvent::new().category(cat));
 }
 
 /// A gameplay line that cuts in: danger.
 pub fn warn(ctx: &mut Ctx<Saltwake>, text: impl Into<String>) {
+    let text = crate::keys(ctx, &text.into());
     ctx.say_event_with(
         text,
         SayEvent::new()
@@ -405,11 +407,13 @@ impl State<Saltwake> for ActivityScreen {
         let music = self.play.music();
         crate::music::play(ctx, music);
         crate::music::bed(ctx, self.play.bed());
-        ctx.say(format!("{}. {}", self.play.title(), self.play.intro()));
-        ctx.say_queued(format!(
-            "{} Press Enter when ready. During play, T for status, C for the compass, S to listen around, B for stores, Escape to pause.",
+        let intro = crate::keys(ctx, &format!("{}. {}", self.play.title(), self.play.intro()));
+        ctx.say(intro);
+        let controls = crate::keys(ctx, &format!(
+            "{} Press Enter when ready. During play, {{Status}} for status, {{Compass}} for the compass, {{Sonar}} to listen around, {{Stores}} for stores, Escape to pause.",
             self.play.controls()
         ));
+        ctx.say_queued(controls);
     }
 
     fn cover(&mut self, _ctx: &mut Ctx<Saltwake>) {
@@ -566,12 +570,12 @@ impl State<Saltwake> for ActivityScreen {
         scene
     }
 
-    fn help(&self, _ctx: &Ctx<Saltwake>) -> String {
-        format!(
-            "{} {} T says your status, C the compass, S listens around, B opens your stores, R repeats, Escape pauses.",
+    fn help(&self, ctx: &Ctx<Saltwake>) -> String {
+        crate::keys(ctx, &format!(
+            "{} {} {{Status}} says your status, {{Compass}} the compass, {{Sonar}} listens around, {{Stores}} opens your stores, {{Repeat}} repeats, Escape pauses.",
             self.play.intro(),
             self.play.controls()
-        )
+        ))
     }
 }
 
