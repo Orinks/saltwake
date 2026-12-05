@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "saltwake": {
+      "command": "cargo",
+      "args": ["run", "--quiet", "--features", "agent-server", "--", "--agent-server"]
+    }
+  }
+}
