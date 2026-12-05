@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+## 0.3.0
+
+Saltwake now runs on Hearken, in Rust, and every contest has been rebuilt
+as a real-time game with its own rules.
+
+### Added
+- Positioned sound in every contest: the listener sits on your boat, facing
+  your heading, so a bell at 2 o'clock is heard at 2 o'clock.
+- Boat races against rivals you hear and can bump, over two or three laps,
+  with drafting, boosts and wind.
+- Jet ski slaloms with gates, wakes to jump for trick points, and penalties
+  for missed gates.
+- Wreck dives through two or three decks of compartments, swum by the
+  compass, with breath, air pockets, eels, caches and a strongbox.
+- Storm crossings where swells must be met bow first and bracing halves a
+  hit, plus reef channels.
+- Fishing with aim, cast power, a strike window and a tension fight.
+- Rescues with seats, cold timers and a lifeboat to unload at.
+- Salvage runs after sinking crates.
+- Eight elites, two in each reach, each a contest with a rule changed and
+  a first-meeting storylet. Beating one unlocks its Tiding for later tides.
+- The four wardens as full fights: a three-lap regatta, a ghost ferry to
+  follow, a leviathan to shelter from, and the Undertow.
+- Traders on the chart, and stores you can use in the middle of a contest.
+- A top-down view of every contest.
+- Settings for reaction time, centre rudder and distance calls.
+- Spoken instructions name your own key bindings.
+
+### Changed
+- Every vessel handles differently and has one trait that contests use.
+- Every Tiding and piece of gear now does something specific in play. The
+  brass compass names the leg beyond each heading.
+- The original sound effects and soundtrack are rendered to files and play
+  through Hearken.
+- The manual is `help.md`, read in game with F1.
+
+### Removed
+- The Python version, its installer and its build tools.
+
 ## 0.2.2 — 2026-08-11
 
 ### Added

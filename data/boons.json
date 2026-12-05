@@ -5,99 +5,234 @@
       "name": "Gullwind",
       "rarity": "common",
       "description": "A following wind that smells of feathers. Your hulls run faster.",
-      "modifiers": {"race_speed": 0.12}
+      "modifiers": {
+        "race_speed": 0.12
+      }
     },
     {
       "id": "otters_grace",
       "name": "Otter's Grace",
       "rarity": "common",
       "description": "Forgiveness in the turn. The first buoy you miss in a slalom costs you nothing.",
-      "modifiers": {"slalom_skill": 0.05},
-      "tags": ["free_miss"]
+      "modifiers": {
+        "slalom_skill": 0.05
+      },
+      "tags": [
+        "free_miss"
+      ]
     },
     {
       "id": "pearl_sense",
       "name": "Pearl Sense",
       "rarity": "common",
       "description": "You feel the weight of sunken things. Dives yield more salvage.",
-      "modifiers": {"dive_skill": 0.1, "salvage_gain": 0.1}
+      "modifiers": {
+        "dive_skill": 0.1,
+        "salvage_gain": 0.1
+      }
     },
     {
       "id": "deep_lungs",
       "name": "Deep Lungs",
       "rarity": "common",
       "description": "The cold stops arguing with your chest. Longer breath underwater.",
-      "modifiers": {"breath": 3}
+      "modifiers": {
+        "breath": 3
+      }
     },
     {
       "id": "storm_soul",
       "name": "Storm Soul",
       "rarity": "common",
       "description": "You stop flinching at thunder. Squalls do less harm to your hull.",
-      "modifiers": {"storm_skill": 0.15}
+      "modifiers": {
+        "storm_skill": 0.15
+      }
     },
     {
       "id": "barnacle_hide",
       "name": "Barnacle Hide",
       "rarity": "common",
       "description": "The hull grows a stubborn crust. Maximum hull increased by two.",
-      "modifiers": {"hull_bonus": 2}
+      "modifiers": {
+        "hull_bonus": 2
+      }
     },
     {
       "id": "tide_favor",
       "name": "Tide's Favor",
       "rarity": "rare",
       "description": "The sea tips its hand toward you. All salvage gains increased.",
-      "modifiers": {"salvage_gain": 0.2}
+      "modifiers": {
+        "salvage_gain": 0.2
+      }
     },
     {
       "id": "mirror_calm",
       "name": "Mirror Calm",
       "rarity": "rare",
       "description": "Once, when everything goes wrong, it simply will not have happened.",
-      "tags": ["reroll_fail"]
+      "tags": [
+        "reroll_fail"
+      ]
     },
     {
       "id": "line_singer",
       "name": "Line Singer",
       "rarity": "rare",
       "description": "Fishing line hums in your hands like a tuned string. Fish fight fair.",
-      "modifiers": {"fishing_skill": 0.2}
+      "modifiers": {
+        "fishing_skill": 0.2
+      }
     },
     {
       "id": "wake_reader",
       "name": "Wake Reader",
       "rarity": "rare",
       "description": "You read the water two beats ahead. Race and slalom cues come earlier.",
-      "modifiers": {"cue_time": 0.15}
+      "modifiers": {
+        "cue_time": 0.15
+      }
     },
     {
       "id": "lifeline",
       "name": "Lifeline",
       "rarity": "rare",
       "description": "Someone below is watching out for you. Rescues go smoother.",
-      "modifiers": {"rescue_skill": 0.2}
+      "modifiers": {
+        "rescue_skill": 0.2
+      }
     },
     {
       "id": "undertow_mark",
       "name": "Mark of the Undertow",
       "rarity": "deep",
       "description": "A cold brand on the wrist that aches near deep water. Salvage and renown flow to you, and the sea watches with interest.",
-      "modifiers": {"salvage_gain": 0.25, "renown_gain": 1}
+      "modifiers": {
+        "salvage_gain": 0.25,
+        "renown_gain": 1
+      }
     },
     {
       "id": "drowned_chorus",
       "name": "Drowned Chorus",
       "rarity": "deep",
       "description": "Voices under the hull sing the hazards before they arrive. All contests come easier.",
-      "modifiers": {"race_speed": 0.08, "slalom_skill": 0.08, "dive_skill": 0.08, "storm_skill": 0.08, "fishing_skill": 0.08, "rescue_skill": 0.08}
+      "modifiers": {
+        "race_speed": 0.08,
+        "slalom_skill": 0.08,
+        "dive_skill": 0.08,
+        "storm_skill": 0.08,
+        "fishing_skill": 0.08,
+        "rescue_skill": 0.08
+      }
     },
     {
       "id": "lanterns_eye",
       "name": "Lantern's Eye",
       "rarity": "deep",
       "description": "The lighthouse beam follows you out past where it should reach. Hull damage from any source is softened.",
-      "modifiers": {"damage_soak": 1}
+      "modifiers": {
+        "damage_soak": 1
+      }
+    },
+    {
+      "id": "cass_line",
+      "name": "Cass's Line",
+      "rarity": "rare",
+      "unlock": "cass_match",
+      "description": "Her trick, stolen fair. Round a race mark within six metres and you come out of it with a free burst of speed.",
+      "modifiers": {
+        "race_speed": 0.04
+      },
+      "tags": [
+        "tight_line"
+      ]
+    },
+    {
+      "id": "shark_skin",
+      "name": "Shark Skin",
+      "rarity": "rare",
+      "unlock": "sandbar_shark",
+      "description": "Rough as sandpaper and twice as stubborn. Bites under water cost you no breath.",
+      "modifiers": {
+        "dive_skill": 0.05
+      },
+      "tags": [
+        "shark_skin"
+      ]
+    },
+    {
+      "id": "current_reader",
+      "name": "Current Reader",
+      "rarity": "rare",
+      "unlock": "crosscurrent",
+      "description": "You feel the set of the water before it moves you. Currents push you half as hard.",
+      "modifiers": {
+        "current_resist": 0.5
+      }
+    },
+    {
+      "id": "rip_swimmer",
+      "name": "Rip Swimmer",
+      "rarity": "rare",
+      "unlock": "riptide",
+      "description": "You know how the rip lets go. Swimmers come aboard at twice the speed, and the cold works on them slower.",
+      "modifiers": {
+        "rescue_skill": 0.15
+      },
+      "tags": [
+        "quick_haul"
+      ]
+    },
+    {
+      "id": "gnashers_tooth",
+      "name": "Gnasher's Tooth",
+      "rarity": "deep",
+      "unlock": "old_gnasher",
+      "description": "Hung from your rod, it gives every fish the same bad idea. Nothing throws the hook.",
+      "modifiers": {
+        "fishing_skill": 0.1
+      },
+      "tags": [
+        "no_throw"
+      ]
+    },
+    {
+      "id": "hulk_sense",
+      "name": "Hulk Sense",
+      "rarity": "rare",
+      "unlock": "collapsing_hulk",
+      "description": "Wrecks talk before they move. Sonar names the eels and the failing timbers it passes.",
+      "modifiers": {
+        "dive_skill": 0.05
+      },
+      "tags": [
+        "hazard_sense"
+      ]
+    },
+    {
+      "id": "eye_of_the_storm",
+      "name": "Eye of the Storm",
+      "rarity": "deep",
+      "unlock": "waterspout",
+      "description": "The calm at the middle of things travels with you. You can take a wave twenty degrees further off the bow and still ride it.",
+      "modifiers": {
+        "wave_angle": 20
+      }
+    },
+    {
+      "id": "fog_ears",
+      "name": "Fog Ears",
+      "rarity": "rare",
+      "unlock": "fog_regatta",
+      "description": "You hear an engine through anything. Rivals can be heard at any range, and your boosts last longer.",
+      "modifiers": {
+        "race_speed": 0.05
+      },
+      "tags": [
+        "fog_ears"
+      ]
     }
   ]
 }

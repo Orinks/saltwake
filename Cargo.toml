@@ -1,0 +1,30 @@
+[package]
+name = "saltwake"
+description = "A watersports roguelite where the sea remembers"
+version = "0.3.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/orinks-games/saltwake"
+publish = false
+build = "build.rs"
+
+[package.metadata.hearken]
+# Saves, settings and the log live in a `saves` folder beside the game.
+portable = true
+# The sounds ship as one encrypted sounds.pak.
+pack = true
+# Progress and runs are written through ctx.vault, so a release seals them.
+seal = true
+include = ["sounds", "README.md", "CHANGELOG.md", "LICENSE"]
+app-name = "Saltwake"
+
+[features]
+# `--agent-server`: the MCP server an agent plays the real game through.
+# Developer builds only; `hearken release` leaves it out.
+agent-server = ["hearken/agent-server"]
+
+[dependencies]
+hearken = { git = "https://github.com/orinks-games/hearken", rev = "2cc6e799d209e6e3a5275b520bb9447680d2dfe4" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"

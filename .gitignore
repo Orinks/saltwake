@@ -1,9 +1,6 @@
 __pycache__/
 *.pyc
-venv/
-.venv/
-saves/
-assets/music/
-.pytest_cache/
-dist/
-build/
+/target/
+/dist/
+/saves/
+/recordings/
