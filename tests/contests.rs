@@ -2,7 +2,9 @@
 //! without panicking, and leaves the tide in the world when it closes.
 
 use hearken::{Headless, InputEvent, Key};
+mod common;
 use saltwake::activity::ActivityScreen;
+use common::start;
 use saltwake::rng::Rng;
 use saltwake::run::{Boss, Contest, Elite, Kind};
 use saltwake::{Profile, Run, Saltwake, Title, World};
@@ -46,26 +48,6 @@ fn contests() -> Vec<Contest> {
     all.extend(ELITES.iter().map(|&e| Contest::Elite(e)));
     all.extend(BOSSES.iter().map(|&b| Contest::Boss(b)));
     all
-}
-
-/// Starts `contest` in a fresh world with `vessel`, past its intro and
-/// countdown.
-fn start(contest: Contest, vessel: &str, seed: u64) -> Headless<Saltwake> {
-    let mut h = Headless::<Saltwake>::new(World::default(), Title::new());
-    let mut profile = Profile::default();
-    profile.active_vessel = vessel.to_string();
-    let regions = vec!["shallows".into(), "chop".into(), "wreckwater".into(), "glass_squall".into()];
-    let ctx = &mut h.app.ctx;
-    ctx.game.run = Some(Run::new(&profile, regions, Rng::new(seed)));
-    let screen = ActivityScreen::new(ctx, contest).expect("a tide to play");
-    ctx.push(screen);
-    h.frame(1.0 / 30.0);
-    assert_eq!(h.app.top_name(), "activity");
-    h.press(Key::Return);
-    for _ in 0..120 {
-        h.frame(1.0 / 30.0);
-    }
-    h
 }
 
 /// Plays for up to `seconds` of game time, holding keys at random.

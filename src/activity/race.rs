@@ -10,7 +10,7 @@ use hearken::audio::Start;
 use hearken::visuals::Scene;
 use hearken::{Bus, Ctx, Sound};
 
-use super::helm::{self, at, bearing, dist, turn_to, where_is, Helm, View, P};
+use super::helm::{self, ahead, at, bearing, dist, turn_to, where_is, Helm, View, P};
 use super::{answer, call, warn, Env, Play, Report};
 use crate::run::{Boss, Contest, Elite, Item};
 use crate::{Control, Saltwake, Say};
@@ -55,6 +55,8 @@ pub struct Race {
     gust: P,
     fog: bool,
     limit: f32,
+    /// The first rival home, and when.
+    winner: Option<(&'static str, f32)>,
 }
 
 fn rival_names(contest: Contest) -> Vec<&'static str> {
@@ -88,13 +90,14 @@ impl Race {
             _ => 2,
         };
         let names = rival_names(contest);
-        let base = env.handling.top_speed.max(11.0);
+        // Rivals sail a fixed field: a faster hull of your own is a real edge.
+        let base = 11.0;
         let mut rivals = Vec::new();
         for (i, name) in names.into_iter().enumerate() {
             let side = if i % 2 == 0 { -1.0 } else { 1.0 };
             let skill = match (contest, i) {
-                (Contest::Elite(Elite::CassMatch), _) => 1.02,
-                (Contest::Boss(Boss::Regatta), 0) => 1.06,
+                (Contest::Elite(Elite::CassMatch), _) => 0.94,
+                (Contest::Boss(Boss::Regatta), 0) => 0.92,
                 _ => rng.range(0.82, 0.96),
             };
             rivals.push(Rival {
@@ -114,6 +117,7 @@ impl Race {
         }
         let first = bearing((0.0, 0.0), marks[0]);
         Race {
+            winner: None,
             contest,
             bells: Vec::new(),
             laps,
@@ -205,6 +209,9 @@ impl Race {
                     if r.lap > self.laps {
                         self.finishers += 1;
                         r.finished = Some(self.finishers);
+                        if self.finishers == 1 {
+                            self.winner = Some((r.name, self.clock));
+                        }
                         call(ctx, Say::Call, format!("{} crosses the line.", crate::words::sentence(r.name)));
                     }
                 }
@@ -227,14 +234,30 @@ impl Race {
             return;
         }
         let me = self.helm.pos;
+        let mine = ahead(self.helm.heading);
+        let mine = (mine.0 * self.helm.speed, mine.1 * self.helm.speed);
         if let Some(r) = self.rivals.iter_mut().find(|r| dist(r.pos, me) < 4.0) {
-            r.speed *= 0.6;
-            self.helm.knock(0.5);
-            self.bump_in = 2.0;
+            // How hard the two hulls met.
+            let theirs = ahead(r.heading);
+            let rel = (mine.0 - theirs.0 * r.speed, mine.1 - theirs.1 * r.speed);
+            let hard = (rel.0 * rel.0 + rel.1 * rel.1).sqrt() > 5.0;
+            // Shove the two apart.
+            let away = ahead(bearing(r.pos, me));
+            self.helm.pos.0 += away.0 * 2.5;
+            self.helm.pos.1 += away.1 * 2.5;
+            r.pos.0 -= away.0 * 2.5;
+            r.pos.1 -= away.1 * 2.5;
+            r.speed *= 0.7;
+            self.helm.knock(0.7);
+            self.bump_in = 1.5;
             ctx.audio.play_at("sfx/bump", at(me), Bus::EFFECTS);
             let name = r.name;
-            let dealt = env.hit(ctx, 1.0);
-            warn(ctx, format!("Bumped {name}. {dealt} hull."));
+            if hard {
+                let dealt = env.hit(ctx, 1.0);
+                warn(ctx, format!("Rammed {name}. {dealt} hull."));
+            } else {
+                call(ctx, Say::Call, format!("Rubbed paint with {name}."));
+            }
         }
     }
 
@@ -284,7 +307,14 @@ impl Race {
             r.salvage = base.round() as i32;
             r
         } else {
-            Report::new(false, format!("You finish {ordinal} of {field}."))
+            let behind = match self.winner {
+                Some((name, t)) => format!(
+                    " {} seconds behind {name}.",
+                    ((self.clock - t).max(0.1) * 10.0).round() / 10.0
+                ),
+                None => String::new(),
+            };
+            Report::new(false, format!("You finish {ordinal} of {field}.{behind}"))
                 .detail(if must_win {
                     "Nothing but the win counts here."
                 } else {
@@ -494,7 +524,7 @@ impl Play for Race {
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut parts: Vec<String> = near.into_iter().take(3).map(|x| x.1).collect();
         parts.push(format!("{}, {}", self.mark_name(self.next), where_is(me, h, self.marks[self.next])));
-        answer(ctx, crate::words::sentence(&parts.join(". ")) + ".");
+        answer(ctx, crate::words::sentences(&parts));
     }
 
     fn use_item(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env, item: Item) -> bool {

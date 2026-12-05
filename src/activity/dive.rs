@@ -257,12 +257,13 @@ pub struct Dive {
 impl Dive {
     pub fn new(contest: Contest, env: &mut Env) -> Dive {
         let decks_n = match contest {
-            Contest::Boss(Boss::Leviathan) | Contest::Elite(Elite::CollapsingHulk) => 3,
+            Contest::Boss(Boss::Leviathan) => 3,
+            Contest::Elite(Elite::CollapsingHulk) => 2,
             _ if env.difficulty > 1.25 => 3,
             _ => 2,
         };
         let eels = (env.difficulty * 1.2).round() as usize;
-        let breath_max = (50.0 + env.skill("breath") * 5.0 + env.skill("dive_skill") * 40.0) / env.difficulty.sqrt();
+        let breath_max = (90.0 + env.skill("breath") * 5.0 + env.skill("dive_skill") * 50.0) / env.difficulty.powf(0.25);
         let rng = &mut env.run.rng;
         let mut decks = Vec::new();
         let mut up = (rng.int(1, W - 2), 0);

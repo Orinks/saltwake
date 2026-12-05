@@ -104,7 +104,7 @@ impl Slalom {
             trick_points: 0.0,
             air: 0.0,
             crest: 0.0,
-            current: if crosscurrent { 2.6 } else { env.run.sea.roughness() * 0.8 },
+            current: if crosscurrent { 3.6 } else { env.run.sea.roughness() * 0.8 },
             current_phase: 0.0,
             boost_in: 0.0,
             free_miss: env.run.has_tag("free_miss"),
@@ -246,6 +246,8 @@ impl Play for Slalom {
                 r.used = true;
                 self.crest = 0.45 * env.time;
                 ctx.audio.stop(r.sound, 800);
+                ctx.audio.play("sfx/crest", Bus::EFFECTS);
+                call(ctx, Say::Call, "Crest!");
             }
         }
         // The next gate: crossing its line is a pass or a miss.
@@ -352,7 +354,7 @@ impl Play for Slalom {
         {
             parts.push(format!("a wake {}", where_is(me, h, r.pos)));
         }
-        answer(ctx, parts.join(". ") + ".");
+        answer(ctx, crate::words::sentences(&parts));
     }
 
     fn use_item(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env, item: Item) -> bool {

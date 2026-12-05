@@ -197,7 +197,8 @@ pub fn warn(ctx: &mut Ctx<Saltwake>, text: impl Into<String>) {
 
 /// A line the player asked for (status, compass): never filtered.
 pub fn answer(ctx: &mut Ctx<Saltwake>, text: impl Into<String>) {
-    ctx.say(text.into());
+    let text = crate::keys(ctx, &text.into());
+    ctx.say(hearken::text::end_sentence(&text));
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

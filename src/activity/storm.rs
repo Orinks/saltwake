@@ -68,7 +68,7 @@ pub struct Storm {
 }
 
 fn ferry_course(rng: &mut crate::rng::Rng) -> Vec<P> {
-    let mut path = vec![(0.0, 30.0)];
+    let mut path = vec![(0.0, 18.0)];
     let mut x = 0.0;
     for i in 1..8 {
         x = (x + rng.range(-45.0, 45.0)).clamp(-70.0, 70.0);
@@ -82,7 +82,9 @@ impl Storm {
         let lantern = env.handling.lantern;
         let rng = &mut env.run.rng;
         let reef = contest == Contest::Plain(Kind::Reef);
-        let mut lights = vec![(rng.range(-40.0, 40.0), if reef { 300.0 } else { 260.0 })];
+        // Never straight ahead: the light has to be found and steered for.
+        let side = if rng.chance(0.5) { -1.0 } else { 1.0 };
+        let mut lights = vec![(side * rng.range(70.0, 150.0), if reef { 300.0 } else { 230.0 })];
         if contest == Contest::Boss(Boss::Undertow) {
             lights = vec![(rng.range(60.0, 90.0), 200.0), (rng.range(-90.0, -60.0), 330.0)];
         }
@@ -259,8 +261,9 @@ impl Storm {
         let clean = self.broadsides == 0;
         let mut r = Report::new(true, headline)
             .detail(format!(
-                "{} swells taken bow-on, {} on the beam.",
-                self.met, self.broadsides
+                "{} taken bow on, {} on the beam.",
+                crate::words::count(self.met as i64, "swell", "swells"),
+                self.broadsides
             ))
             .renown(if clean { 3 } else { 2 })
             .stat("storms_survived", 1);
@@ -430,7 +433,7 @@ impl Play for Storm {
         if let Some(sp) = &mut self.spout {
             let towards = bearing(sp.pos, me) + env.run.rng.range(-50.0, 50.0);
             let step = ahead(towards);
-            let speed = 3.0 * env.difficulty;
+            let speed = 4.2 * env.difficulty;
             sp.pos.0 += step.0 * speed * dt;
             sp.pos.1 += step.1 * speed * dt;
             ctx.audio.set_position(sp.sound, Some(at(sp.pos)));
@@ -446,9 +449,13 @@ impl Play for Storm {
 
         // The ferry leads; you follow.
         if let Some(f) = &mut self.ferry {
+            let gap = dist(me, f.pos);
             if let Some(&target) = self.ferry_path.get(self.ferry_leg) {
                 let d = dist(f.pos, target);
-                let speed = 6.0 + env.difficulty * 1.5;
+                // It keeps ahead of you, slowing when you fall behind, but it
+                // never stops.
+                let full = 6.0 + env.difficulty * 1.5;
+                let speed = if gap > 25.0 { 2.5 } else if gap > 15.0 { full * 0.7 } else { full };
                 if d < 2.0 {
                     self.ferry_leg += 1;
                 } else {
@@ -458,8 +465,7 @@ impl Play for Storm {
                 }
                 ctx.audio.set_position(f.sound, Some(at(f.pos)));
             }
-            let gap = dist(me, f.pos);
-            if gap > 30.0 {
+            if gap > 35.0 {
                 if self.lost == 0.0 {
                     warn(ctx, "You are losing the ferry.");
                 }
@@ -537,7 +543,7 @@ impl Play for Storm {
             parts.push(format!("the Undertow {}", where_is(me, h, w.pos)));
         }
         parts.push(format!("wind from the {}", crate::words::compass(self.wind)));
-        answer(ctx, crate::words::sentence(&parts.join(". ")));
+        answer(ctx, crate::words::sentences(&parts));
     }
 
     fn use_item(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env, item: Item) -> bool {

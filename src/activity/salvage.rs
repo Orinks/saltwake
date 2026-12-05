@@ -245,7 +245,7 @@ impl Play for Salvage {
                 format!("a crate {}{low}", where_is(me, h, c.pos))
             })
             .collect();
-        answer(ctx, crate::words::sentence(&parts.join(". ")));
+        answer(ctx, crate::words::sentences(&parts));
     }
 
     fn use_item(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env, item: Item) -> bool {

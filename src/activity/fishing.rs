@@ -96,6 +96,9 @@ pub struct Fishing {
     limit: f32,
     target: usize,
     no_throw: bool,
+    nibbled: bool,
+    /// Seconds the line has been past breaking strain.
+    strain: f32,
 }
 
 impl Fishing {
@@ -132,6 +135,8 @@ impl Fishing {
             limit: if gnasher { 180.0 } else { 150.0 },
             target: if gnasher { 1 } else { 3 },
             no_throw: env.run.has_tag("no_throw"),
+            nibbled: false,
+            strain: 0.0,
         }
     }
 
@@ -211,6 +216,7 @@ impl Fishing {
         });
         self.tension = 0.45;
         self.slack = 0.0;
+        self.strain = 0.0;
         self.voice = ctx.audio.start_voice(line_voice, &[("tension", 0.45)], Some(at(self.bobber)), Bus::EFFECTS);
         if let Some((i, _)) = near {
             self.schools[i].taken += 1;
@@ -276,17 +282,18 @@ impl Fishing {
                 drain += 0.3;
             }
             rise += r;
-            self.line += 2.5 * strength * dt;
+            // A tight line drags: the harder you hold, the less it takes.
+            self.line += 2.5 * strength * (1.1 - self.tension.min(1.0)) * dt;
         }
         if reel {
-            let speed = if tired { 5.0 } else if fish.run.is_some() { 1.0 } else { 2.6 };
+            let speed = if tired { 5.0 } else if fish.run.is_some() { 1.2 } else { 3.0 };
             self.line -= speed * dt;
-            rise += if tired { 0.1 } else { 0.35 };
+            rise += if tired { 0.1 } else { 0.25 };
             drain += 0.6;
         }
         if give {
             self.line += 3.5 * dt;
-            rise -= 0.9;
+            rise -= 1.4;
         }
         if !reel && !give && fish.run.is_none() {
             // Resting fish, idle reel: the line eases off.
@@ -306,9 +313,19 @@ impl Fishing {
         self.bobber = (d.0 * self.line, d.1 * self.line);
         ctx.audio.set_position(self.voice, Some(at(self.bobber)));
         ctx.audio.set_voice_param(self.voice, "tension", self.tension.min(1.0));
-        if self.tension >= 1.0 + skill * 0.5 {
-            ctx.audio.play("sfx/snap", Bus::EFFECTS);
-            return Some("Crack! The line parts.");
+        // Past breaking strain the line creaks; hold it there and it parts.
+        if self.tension >= 0.92 + skill * 0.4 {
+            if self.strain == 0.0 {
+                ctx.audio.play("sfx/creak", Bus::EFFECTS);
+                warn(ctx, "Line creaking! Give line.");
+            }
+            self.strain += dt;
+            if self.strain > 0.45 * env.time {
+                ctx.audio.play("sfx/snap", Bus::EFFECTS);
+                return Some("Crack! The line parts.");
+            }
+        } else {
+            self.strain = 0.0;
         }
         if self.tension < 0.08 {
             self.slack += dt;
@@ -319,7 +336,7 @@ impl Fishing {
         } else {
             self.slack = 0.0;
         }
-        if self.line > 75.0 {
+        if self.line > 100.0 {
             return Some("Spooled: it took every metre you had.");
         }
         None
@@ -485,9 +502,14 @@ impl Play for Fishing {
                 let (b, n) = (bite - dt, nibble - dt);
                 if n <= 0.0 && n + dt > 0.0 && n < b {
                     ctx.audio.play_at("sfx/nibble", at(self.bobber), Bus::EFFECTS);
+                    if !self.nibbled {
+                        self.nibbled = true;
+                        call(ctx, Say::Guide, "A nibble. Wait for the hard knock of a bite.");
+                    }
                 }
                 if b <= 0.0 {
                     ctx.audio.play_at("sfx/bite", at(self.bobber), Bus::EFFECTS);
+                    call(ctx, Say::Call, "Bite!");
                     ctx.rumble(hearken::rumble::Effect::bump(0.5));
                     let window = 0.7 * env.time * (1.0 + env.skill("fishing_skill"));
                     self.stage = Stage::Bite(window);
@@ -612,6 +634,6 @@ impl Fishing {
             let what = if self.gnasher() { "the hole".to_string() } else { format!("school {}", i + 1) };
             parts.push(format!("{what}, {side}, {}", crate::words::metres(dist((0.0, 0.0), s.pos))));
         }
-        crate::words::sentence(&parts.join(". "))
+        crate::words::sentences(&parts)
     }
 }

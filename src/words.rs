@@ -77,3 +77,14 @@ pub fn sentence(s: &str) -> String {
         None => String::new(),
     }
 }
+
+/// Phrases read as separate sentences: each capitalised, each ending in a
+/// full stop.
+pub fn sentences(parts: &[String]) -> String {
+    parts
+        .iter()
+        .filter(|p| !p.is_empty())
+        .map(|p| hearken::text::end_sentence(&sentence(p)))
+        .collect::<Vec<_>>()
+        .join(" ")
+}

@@ -61,7 +61,7 @@ impl Rescue {
                 let name = names.remove(rng.below(names.len()));
                 let d = ahead(rng.range(-80.0, 80.0));
                 let r = rng.range(45.0, 120.0);
-                let cold = rng.range(70.0, 110.0) * warmth / env.difficulty;
+                let cold = rng.range(70.0, 110.0) * warmth / env.difficulty * if riptide { 0.7 } else { 1.0 };
                 Swimmer {
                     name,
                     pos: (d.0 * r, d.1 * r),
@@ -331,7 +331,7 @@ impl Play for Rescue {
             })
             .collect();
         parts.push(format!("the lifeboat, {}", where_is(me, h, self.lifeboat)));
-        answer(ctx, crate::words::sentence(&parts.join(". ")));
+        answer(ctx, crate::words::sentences(&parts));
     }
 
     fn use_item(&mut self, ctx: &mut Ctx<Saltwake>, _env: &mut Env, item: Item) -> bool {

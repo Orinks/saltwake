@@ -484,6 +484,9 @@ impl Menu for Voyage {
     }
 
     fn help(&self, ctx: &Ctx<Saltwake>) -> String {
+        if let Some(h) = self.current_help(ctx) {
+            return h;
+        }
         crate::keys(ctx, "Up and Down move between headings, Enter commits to one. F1 on a heading says what it is. {Status} for status, {Stores} for stores, Escape for the pause menu.")
     }
 }

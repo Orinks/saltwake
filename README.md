@@ -57,7 +57,12 @@ Run it from this folder so the game finds `sounds/`.
 `tests/contests.rs` starts every contest, elite and warden with every
 vessel and plays each one with random input until it ends or a minute
 passes. `tests/voyage.rs` plays whole tides from the title screen with a
-careless bot. `tests/story.rs` checks the story data: unique ids, every
+careless bot. `tests/balance.rs` plays every contest, elite and warden with scripted
+players that only use what the game says (the compass, the listen around,
+status and its calls) and prints their win rates. It fails if an everyday
+contest becomes nearly unwinnable, if an elite or warden is never won, or
+if doing nothing or mashing Space with the throttle open wins anything.
+`tests/story.rs` checks the story data: unique ids, every
 `goto` lands, every warden and elite has a storylet, and every Almanac page
 can be found.
 
