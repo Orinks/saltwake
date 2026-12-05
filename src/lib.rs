@@ -198,9 +198,12 @@ pub enum Control {
     Repeat,
 }
 
-/// The Saltwake application on Discord, for Rich Presence. Set at build
-/// time from `SALTWAKE_DISCORD_APP_ID`; without it Discord is left alone.
-const DISCORD_APP_ID: Option<&str> = option_env!("SALTWAKE_DISCORD_APP_ID");
+/// The Saltwake application on Discord, for Rich Presence. A build can
+/// point at another application through `SALTWAKE_DISCORD_APP_ID`.
+const DISCORD_APP_ID: Option<&str> = match option_env!("SALTWAKE_DISCORD_APP_ID") {
+    Some(id) => Some(id),
+    None => Some("1578798438898868355"),
+};
 
 /// Puts the player's own bindings into text: `{Act}` becomes whatever
 /// Act is bound to, capitalised where it opens a sentence.

@@ -9,10 +9,12 @@
   when to slow, brace or jump, how long to load a cast, or which way to swim
   in a wreck, weighed against your breath.
 - Distances are said in feet. Settings, Distances in, switches back to metres.
-- Discord status, for builds made with a Saltwake Discord application ID.
+- Discord status: friends see Playing Saltwake and what you are doing.
   Settings, Discord status, turns it off.
 
 ### Changed
+- Saves are plain files again; releases no longer seal them. Sounds and
+  music still ship packed in sounds.pak.
 - The wreck dive help explains the decks, the keys that find things and a
   plan that works.
 

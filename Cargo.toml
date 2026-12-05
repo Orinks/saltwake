@@ -11,10 +11,10 @@ build = "build.rs"
 [package.metadata.hearken]
 # Saves, settings and the log live in a `saves` folder beside the game.
 portable = true
-# The sounds ship as one encrypted sounds.pak.
+# The sounds and music ship as one encrypted sounds.pak.
 pack = true
-# Progress and runs are written through ctx.vault, so a release seals them.
-seal = true
+# Saves stay plain files: it is a single-player game.
+seal = false
 include = ["sounds", "README.md", "CHANGELOG.md", "LICENSE"]
 app-name = "Saltwake"
 
