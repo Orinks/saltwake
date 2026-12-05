@@ -22,8 +22,12 @@ struct Bot {
 
 impl Bot {
     fn new(contest: Contest, vessel: &str, seed: u64, region: usize) -> Bot {
-        let h = common::start_in(contest, vessel, seed, region, Sea::Chop);
-        Bot { h, held: Vec::new() }
+        let h = // The bots read distances in metres.
+        common::start_with_units(contest, vessel, seed, region, Sea::Chop, false);
+        Bot {
+            h,
+            held: Vec::new(),
+        }
     }
 
     fn done(&self) -> bool {
@@ -83,7 +87,13 @@ impl Bot {
             self.h.press(Key::Return);
             self.h.frame(DT);
         }
-        self.h.app.ctx.game.report.as_ref().is_some_and(|r| r.success)
+        self.h
+            .app
+            .ctx
+            .game
+            .report
+            .as_ref()
+            .is_some_and(|r| r.success)
     }
 }
 
@@ -97,10 +107,21 @@ fn places(line: &str) -> Vec<(i32, f32)> {
             .iter()
             .filter_map(|&(pat, h)| rest.find(pat).map(|i| (i, pat, h)))
             .min_by_key(|x| x.0);
-        let Some((i, pat, mut hour)) = found else { break };
+        let Some((i, pat, mut hour)) = found else {
+            break;
+        };
         if hour == 99 {
-            let digits: String = rest[..i].chars().rev().take_while(|c| c.is_ascii_digit()).collect();
-            hour = digits.chars().rev().collect::<String>().parse().unwrap_or(0);
+            let digits: String = rest[..i]
+                .chars()
+                .rev()
+                .take_while(|c| c.is_ascii_digit())
+                .collect();
+            hour = digits
+                .chars()
+                .rev()
+                .collect::<String>()
+                .parse()
+                .unwrap_or(0);
         }
         let after = &rest[i + pat.len()..];
         let metres = after
@@ -137,7 +158,14 @@ fn throttle(b: &mut Bot, line: &str, want: f32) {
 
 /// Races, slaloms, salvage and storms: aim at the place the compass names
 /// (`pick` chooses which), at full or careful throttle, and answer calls.
-fn helm(b: &mut Bot, seconds: f64, mut on_call: impl FnMut(&mut Bot, &str), pick: impl Fn(&[(i32, f32)], &str) -> Option<(i32, f32)>, slow_near: f32, boost: bool) {
+fn helm(
+    b: &mut Bot,
+    seconds: f64,
+    mut on_call: impl FnMut(&mut Bot, &str),
+    pick: impl Fn(&[(i32, f32)], &str) -> Option<(i32, f32)>,
+    slow_near: f32,
+    boost: bool,
+) {
     let mut t = 0.0;
     let mut boosted = -10.0;
     while t < seconds && !b.done() {
@@ -149,7 +177,13 @@ fn helm(b: &mut Bot, seconds: f64, mut on_call: impl FnMut(&mut Bot, &str), pick
                 steer(b, hour);
                 // A small correction is a short touch of the rudder.
                 pulse = 6;
-                let want = if m < slow_near && hour.abs() <= 1 { 0.2 } else if hour.abs() >= 4 { 0.5 } else { 1.0 };
+                let want = if m < slow_near && hour.abs() <= 1 {
+                    0.2
+                } else if hour.abs() >= 4 {
+                    0.5
+                } else {
+                    1.0
+                };
                 throttle(b, &line, want);
                 if boost && hour == 0 && m > 50.0 && t - boosted > 4.5 {
                     boosted = t;
@@ -211,7 +245,11 @@ fn play_storm(b: &mut Bot) {
         let p = places(&line);
         // The compass names the goal first, then a swell coming.
         let goal = p.get(0).copied();
-        match line.split("Swell coming ").nth(1).and_then(|s| places(s).first().copied()) {
+        match line
+            .split("Swell coming ")
+            .nth(1)
+            .and_then(|s| places(s).first().copied())
+        {
             Some((h, _)) => swell = Some((h, swell.map_or(t, |s| s.1))),
             None => swell = None,
         }
@@ -224,9 +262,16 @@ fn play_storm(b: &mut Bot) {
         let around = b.ask(Key::S);
         for part in around.split(". ") {
             let lower = part.to_lowercase();
-            if lower.starts_with("rocks") || lower.starts_with("the spout") || lower.starts_with("the undertow") {
+            if lower.starts_with("rocks")
+                || lower.starts_with("the spout")
+                || lower.starts_with("the undertow")
+            {
                 if let Some(&(h, m)) = places(part).first() {
-                    let near = if lower.starts_with("rocks") { 25.0 } else { 45.0 };
+                    let near = if lower.starts_with("rocks") {
+                        25.0
+                    } else {
+                        45.0
+                    };
                     if m < near && h.abs() <= 2 {
                         aim = Some((if h <= 0 { 3 } else { -3 }, 0.0));
                     }
@@ -244,7 +289,10 @@ fn play_storm(b: &mut Bot) {
                     let h = places(&c).first().map(|x| x.0).unwrap_or(0);
                     swell = Some((h, t));
                 }
-                if c.starts_with("Over the top") || c.starts_with("Broadside") || c.starts_with("Pooped") {
+                if c.starts_with("Over the top")
+                    || c.starts_with("Broadside")
+                    || c.starts_with("Pooped")
+                {
                     swell = None;
                 }
             }
@@ -283,7 +331,11 @@ fn play_rescue(b: &mut Bot) {
         let in_water = !status.contains(", 0 in the water");
         let line = b.ask(Key::C);
         let p = places(&line);
-        let target = if full || !in_water || p.len() < 2 { p.last().copied() } else { p.first().copied() };
+        let target = if full || !in_water || p.len() < 2 {
+            p.last().copied()
+        } else {
+            p.first().copied()
+        };
         if let Some((hour, m)) = target {
             steer(b, hour);
             let knots: f32 = line
@@ -299,7 +351,13 @@ fn play_rescue(b: &mut Bot) {
                 b.hold(Key::Space, knots < 4.0);
             } else {
                 b.hold(Key::Space, false);
-                let want = if !full && in_water && m < 20.0 { 0.15 } else if hour.abs() >= 4 { 0.4 } else { 0.9 };
+                let want = if !full && in_water && m < 20.0 {
+                    0.15
+                } else if hour.abs() >= 4 {
+                    0.4
+                } else {
+                    0.9
+                };
                 throttle(b, &line, want);
             }
         }
@@ -319,11 +377,17 @@ fn play_fishing(b: &mut Bot) {
             let deg = if part.contains("straight down the rod") {
                 Some(0.0)
             } else {
-                part.split(" degrees ").next().and_then(|s| s.rsplit(' ').next()).and_then(|n| n.parse::<f32>().ok()).map(
-                    |d| if part.contains("degrees left") { -d } else { d },
-                )
+                part.split(" degrees ")
+                    .next()
+                    .and_then(|s| s.rsplit(' ').next())
+                    .and_then(|n| n.parse::<f32>().ok())
+                    .map(|d| if part.contains("degrees left") { -d } else { d })
             };
-            let m = part.split(", ").last().and_then(|s| s.split(' ').next()).and_then(|n| n.parse::<f32>().ok());
+            let m = part
+                .split(", ")
+                .last()
+                .and_then(|s| s.split(' ').next())
+                .and_then(|n| n.parse::<f32>().ok());
             if let (Some(d), Some(m)) = (deg, m) {
                 if best.is_none_or(|b| m < b.1) {
                     best = Some((d, m));
@@ -354,7 +418,10 @@ fn play_fishing(b: &mut Bot) {
                 b.run(0.15);
                 b.tap(Key::Space);
                 b.h.frame(DT);
-                hooked = b.heard().iter().any(|c| c.contains("Hooked") || c.contains("It is him"));
+                hooked = b
+                    .heard()
+                    .iter()
+                    .any(|c| c.contains("Hooked") || c.contains("It is him"));
                 break;
             }
         }
@@ -415,7 +482,10 @@ fn play_dive(b: &mut Bot) {
         (Key::Left, (-1, 0), "west"),
     ];
     let offset = |s: &str| -> Option<Cell> {
-        let s = s.split(['.', ',']).find(|p| !p.trim().is_empty()).unwrap_or("");
+        let s = s
+            .split(['.', ','])
+            .find(|p| !p.trim().is_empty())
+            .unwrap_or("");
         if s.trim_start().starts_with("right here") {
             return Some((0, 0));
         }
@@ -423,7 +493,10 @@ fn play_dive(b: &mut Bot) {
         let mut any = false;
         for part in s.split(" and ") {
             let mut w = part.split_whitespace();
-            let (Some(n), Some(d)) = (w.next().and_then(|n| n.parse::<i32>().ok()), w.next()) else { continue };
+            let (Some(n), Some(d)) = (w.next().and_then(|n| n.parse::<i32>().ok()), w.next())
+            else {
+                continue;
+            };
             any = true;
             match d.trim_end_matches(['.', ',']) {
                 "north" => c.1 += n,
@@ -463,20 +536,46 @@ fn play_dive(b: &mut Bot) {
         let compass = b.ask(Key::C);
         let sonar = b.ask(Key::S);
         // Where you are, from the way back up: the line or hatch is fixed.
-        let up_name = if deck == 0 { "The anchor line" } else { "The hatch up" };
-        if let Some(o) = compass.split(up_name).nth(1).and_then(|s| offset(s.trim_start_matches(", "))) {
+        let up_name = if deck == 0 {
+            "The anchor line"
+        } else {
+            "The hatch up"
+        };
+        if let Some(o) = compass
+            .split(up_name)
+            .nth(1)
+            .and_then(|s| offset(s.trim_start_matches(", ")))
+        {
             me = (-o.0, -o.1);
         }
-        let ex: Vec<usize> = exits.into_iter().filter(|&i| !blocked.contains(&(me, i))).collect();
+        let ex: Vec<usize> = exits
+            .into_iter()
+            .filter(|&i| !blocked.contains(&(me, i)))
+            .collect();
         open.insert(me, ex);
-        let air = status.split("Breath ").nth(1).and_then(|s| s.split(' ').next()).and_then(|n| n.parse::<f32>().ok()).unwrap_or(99.0);
+        let air = status
+            .split("Breath ")
+            .nth(1)
+            .and_then(|s| s.split(' ').next())
+            .and_then(|n| n.parse::<f32>().ok())
+            .unwrap_or(99.0);
         // Where to go: up when carrying, the strongbox when it is here, an
         // air pocket when low, else the hatch down.
         let find = |text: &str, what: &str| {
-            text.to_lowercase().split(&what.to_lowercase()).nth(1).and_then(|s| offset(s.trim_start_matches(", ")))
+            text.to_lowercase()
+                .split(&what.to_lowercase())
+                .nth(1)
+                .and_then(|s| offset(s.trim_start_matches(", ")))
         };
         let goal = if carrying {
-            find(&compass, if deck == 0 { "The anchor line" } else { "The hatch up" })
+            find(
+                &compass,
+                if deck == 0 {
+                    "The anchor line"
+                } else {
+                    "The hatch up"
+                },
+            )
         } else if let Some(c) = find(&sonar, "the strongbox") {
             Some(c)
         } else if air < 30.0 && sonar.to_lowercase().contains("air, ") {
@@ -529,7 +628,10 @@ fn play_dive(b: &mut Bot) {
         }
         let Some(i) = first else { break };
         if std::env::var("BOT_DEBUG").is_ok() {
-            eprintln!("  * at {me:?} goal {goal:?} via {:?} going {}", best.0, dirs[i].2);
+            eprintln!(
+                "  * at {me:?} goal {goal:?} via {:?} going {}",
+                best.0, dirs[i].2
+            );
         }
         b.tap(dirs[i].0);
         b.h.frame(DT);
@@ -563,7 +665,19 @@ fn rate(contest: Contest, vessel: &str, region: usize, n: u64) -> f32 {
     for seed in 0..n {
         let mut b = Bot::new(contest, vessel, 1000 + seed, region);
         play(contest, &mut b);
-        assert!(b.done(), "{contest:?} never ended for the bot: top {} phase {:?}: {:?}", b.h.app.top_name(), b.h.phase(), b.h.app.ctx.transcript.iter().rev().take(5).collect::<Vec<_>>());
+        assert!(
+            b.done(),
+            "{contest:?} never ended for the bot: top {} phase {:?}: {:?}",
+            b.h.app.top_name(),
+            b.h.phase(),
+            b.h.app
+                .ctx
+                .transcript
+                .iter()
+                .rev()
+                .take(5)
+                .collect::<Vec<_>>()
+        );
         if b.won() {
             wins += 1;
         }
@@ -574,7 +688,16 @@ fn rate(contest: Contest, vessel: &str, region: usize, n: u64) -> f32 {
 #[test]
 fn win_rates() {
     let mut report = Vec::new();
-    let everyday = [Kind::Race, Kind::Slalom, Kind::Dive, Kind::Storm, Kind::Fishing, Kind::Rescue, Kind::Salvage, Kind::Reef];
+    let everyday = [
+        Kind::Race,
+        Kind::Slalom,
+        Kind::Dive,
+        Kind::Storm,
+        Kind::Fishing,
+        Kind::Rescue,
+        Kind::Salvage,
+        Kind::Reef,
+    ];
     let mut low = Vec::new();
     let mut never = Vec::new();
     for k in everyday {
@@ -604,14 +727,26 @@ fn win_rates() {
         let later = ["skiff", "wavecutter", "pelican", "lantern_jane"][region];
         let r = rate(c, "skiff", region, 6);
         let r2 = rate(c, later, region, 6);
-        report.push(format!("{c:?}: {:.0}% in the skiff, {:.0}% in the {later}", r * 100.0, r2 * 100.0));
+        report.push(format!(
+            "{c:?}: {:.0}% in the skiff, {:.0}% in the {later}",
+            r * 100.0,
+            r2 * 100.0
+        ));
         if r.max(r2) == 0.0 {
             never.push(c);
         }
     }
     eprintln!("{}", report.join("\n"));
-    assert!(never.is_empty(), "elites or wardens the bot never wins: {never:?}\n{}", report.join("\n"));
-    assert!(low.is_empty(), "everyday contests the bot almost never wins: {low:?}\n{}", report.join("\n"));
+    assert!(
+        never.is_empty(),
+        "elites or wardens the bot never wins: {never:?}\n{}",
+        report.join("\n")
+    );
+    assert!(
+        low.is_empty(),
+        "everyday contests the bot almost never wins: {low:?}\n{}",
+        report.join("\n")
+    );
 }
 
 /// One contest with the bot's ears printed: `BOT=Dive cargo test --test
@@ -641,8 +776,14 @@ fn one() {
         "Leviathan" => Contest::Boss(Boss::Leviathan),
         _ => Contest::Plain(Kind::Race),
     };
-    let region = std::env::var("REGION").ok().and_then(|r| r.parse().ok()).unwrap_or(0);
-    let seed = std::env::var("SEED").ok().and_then(|r| r.parse().ok()).unwrap_or(1000);
+    let region = std::env::var("REGION")
+        .ok()
+        .and_then(|r| r.parse().ok())
+        .unwrap_or(0);
+    let seed = std::env::var("SEED")
+        .ok()
+        .and_then(|r| r.parse().ok())
+        .unwrap_or(1000);
     let mut b = Bot::new(contest, "skiff", seed, region);
     play(contest, &mut b);
     let won = b.won();
@@ -653,10 +794,19 @@ fn one() {
 /// and every contest left alone still ends.
 #[test]
 fn doing_nothing_never_wins() {
-    let mut all: Vec<Contest> = [Kind::Race, Kind::Slalom, Kind::Dive, Kind::Storm, Kind::Fishing, Kind::Rescue, Kind::Salvage, Kind::Reef]
-        .iter()
-        .map(|&k| Contest::Plain(k))
-        .collect();
+    let mut all: Vec<Contest> = [
+        Kind::Race,
+        Kind::Slalom,
+        Kind::Dive,
+        Kind::Storm,
+        Kind::Fishing,
+        Kind::Rescue,
+        Kind::Salvage,
+        Kind::Reef,
+    ]
+    .iter()
+    .map(|&k| Contest::Plain(k))
+    .collect();
     all.push(Contest::Elite(Elite::SandbarShark));
     all.push(Contest::Boss(Boss::Leviathan));
     for c in all {
@@ -671,7 +821,13 @@ fn doing_nothing_never_wins() {
 /// with no steering wins nothing that needs skill.
 #[test]
 fn mashing_without_steering_never_wins() {
-    for k in [Kind::Race, Kind::Slalom, Kind::Storm, Kind::Rescue, Kind::Reef] {
+    for k in [
+        Kind::Race,
+        Kind::Slalom,
+        Kind::Storm,
+        Kind::Rescue,
+        Kind::Reef,
+    ] {
         let mut b = Bot::new(Contest::Plain(k), "skiff", 11, 0);
         b.hold(Key::Up, true);
         for _ in 0..(600.0 / DT / 10.0) as usize {
@@ -683,6 +839,9 @@ fn mashing_without_steering_never_wins() {
         }
         b.run(600.0);
         assert!(b.done(), "{k:?} never ends");
-        assert!(!b.won(), "{k:?} won by holding full throttle and mashing Space");
+        assert!(
+            !b.won(),
+            "{k:?} won by holding full throttle and mashing Space"
+        );
     }
 }

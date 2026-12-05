@@ -710,9 +710,9 @@ pub fn chart(region: &Region, rng: &mut Rng) -> Vec<Vec<Node>> {
         while row.len() < width && tries < 20 {
             tries += 1;
             let node = match names[rng.weighted(&values)].as_str() {
-                "activity" => Node::Contest(Contest::Plain(
-                    *rng.pick(&pool).unwrap_or(&Kind::Race),
-                )),
+                "activity" => {
+                    Node::Contest(Contest::Plain(*rng.pick(&pool).unwrap_or(&Kind::Race)))
+                }
                 "event" => Node::Event,
                 "beacon" => Node::Beacon,
                 "cache" => Node::Cache,
@@ -733,7 +733,9 @@ pub fn chart(region: &Region, rng: &mut Rng) -> Vec<Vec<Node>> {
         }
         rows.push(row);
     }
-    rows.push(vec![Node::Contest(Contest::Boss(Boss::from_id(&region.boss)))]);
+    rows.push(vec![Node::Contest(Contest::Boss(Boss::from_id(
+        &region.boss,
+    )))]);
     rows
 }
 

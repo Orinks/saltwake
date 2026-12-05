@@ -159,7 +159,11 @@ impl Profile {
     }
 
     pub fn vessel_id(&self) -> &str {
-        if self.unlocked_vessels.iter().any(|v| *v == self.active_vessel) {
+        if self
+            .unlocked_vessels
+            .iter()
+            .any(|v| *v == self.active_vessel)
+        {
             &self.active_vessel
         } else {
             "skiff"
@@ -227,7 +231,9 @@ impl Profile {
         data::content()
             .keepsakes
             .iter()
-            .filter(|k| !self.keepsakes.contains(&k.id) && !self.keepsakes_delivered.contains(&k.id))
+            .filter(|k| {
+                !self.keepsakes.contains(&k.id) && !self.keepsakes_delivered.contains(&k.id)
+            })
             .filter(|k| k.after.as_ref().is_none_or(|q| self.quality(q) > 0))
             .collect()
     }
@@ -265,7 +271,10 @@ impl Profile {
             self.add_quality(k, *v);
             if let Some(who) = k.strip_prefix("affinity_") {
                 if *v > 0 {
-                    out.push(format!("{} thinks a little better of you.", title_case(who)));
+                    out.push(format!(
+                        "{} thinks a little better of you.",
+                        title_case(who)
+                    ));
                 }
             }
         }

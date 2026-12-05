@@ -35,11 +35,36 @@ struct Species {
 }
 
 const SPECIES: [Species; 5] = [
-    Species { name: "mackerel", kg: (0.6, 1.6), strength: 0.55, runs: 4.0 },
-    Species { name: "sea bass", kg: (1.5, 5.0), strength: 0.8, runs: 3.5 },
-    Species { name: "pollack", kg: (2.0, 7.0), strength: 0.95, runs: 3.2 },
-    Species { name: "cod", kg: (3.0, 10.0), strength: 1.05, runs: 3.6 },
-    Species { name: "conger eel", kg: (6.0, 18.0), strength: 1.25, runs: 2.4 },
+    Species {
+        name: "mackerel",
+        kg: (0.6, 1.6),
+        strength: 0.55,
+        runs: 4.0,
+    },
+    Species {
+        name: "sea bass",
+        kg: (1.5, 5.0),
+        strength: 0.8,
+        runs: 3.5,
+    },
+    Species {
+        name: "pollack",
+        kg: (2.0, 7.0),
+        strength: 0.95,
+        runs: 3.2,
+    },
+    Species {
+        name: "cod",
+        kg: (3.0, 10.0),
+        strength: 1.05,
+        runs: 3.6,
+    },
+    Species {
+        name: "conger eel",
+        kg: (6.0, 18.0),
+        strength: 1.25,
+        runs: 2.4,
+    },
 ];
 
 const GNASHER: Species = Species {
@@ -62,7 +87,10 @@ enum Stage {
     /// Loading the cast: 0 to 1.
     Load(f32),
     /// The bobber is out. Seconds to the bite, nibbles to come first.
-    Wait { bite: f32, nibble: f32 },
+    Wait {
+        bite: f32,
+        nibble: f32,
+    },
     /// Struck at: seconds left to set the hook.
     Bite(f32),
     Fight,
@@ -186,7 +214,14 @@ impl Fishing {
         } else {
             "Open water."
         };
-        call(ctx, Say::Call, format!("{} metres. {near}", reach.round()));
+        call(
+            ctx,
+            Say::Call,
+            format!(
+                "{}. {near}",
+                crate::words::sentence(&crate::words::metres(reach))
+            ),
+        );
         self.stage = Stage::Wait {
             bite,
             nibble: rng.range(0.8, bite.max(1.0)),
@@ -201,8 +236,15 @@ impl Fishing {
             &GNASHER
         } else {
             // Bigger fish are likelier on the school and in harder water.
-            let lean = (env.difficulty - 1.0).max(0.0) + if near.is_some_and(|(_, d)| d < 10.0) { 0.6 } else { 0.0 };
-            let w: Vec<f32> = (0..SPECIES.len()).map(|i| 1.0 + lean * i as f32 * 0.5 - if i > 2 { 0.4 } else { 0.0 }).collect();
+            let lean = (env.difficulty - 1.0).max(0.0)
+                + if near.is_some_and(|(_, d)| d < 10.0) {
+                    0.6
+                } else {
+                    0.0
+                };
+            let w: Vec<f32> = (0..SPECIES.len())
+                .map(|i| 1.0 + lean * i as f32 * 0.5 - if i > 2 { 0.4 } else { 0.0 })
+                .collect();
             &SPECIES[rng.weighted(&w)]
         };
         let kg = rng.range(species.kg.0, species.kg.1);
@@ -217,7 +259,12 @@ impl Fishing {
         self.tension = 0.45;
         self.slack = 0.0;
         self.strain = 0.0;
-        self.voice = ctx.audio.start_voice(line_voice, &[("tension", 0.45)], Some(at(self.bobber)), Bus::EFFECTS);
+        self.voice = ctx.audio.start_voice(
+            line_voice,
+            &[("tension", 0.45)],
+            Some(at(self.bobber)),
+            Bus::EFFECTS,
+        );
         if let Some((i, _)) = near {
             self.schools[i].taken += 1;
         }
@@ -286,7 +333,13 @@ impl Fishing {
             self.line += 2.5 * strength * (1.1 - self.tension.min(1.0)) * dt;
         }
         if reel {
-            let speed = if tired { 5.0 } else if fish.run.is_some() { 1.2 } else { 3.0 };
+            let speed = if tired {
+                5.0
+            } else if fish.run.is_some() {
+                1.2
+            } else {
+                3.0
+            };
             self.line -= speed * dt;
             rise += if tired { 0.1 } else { 0.25 };
             drain += 0.6;
@@ -312,7 +365,8 @@ impl Fishing {
         let d = ahead(self.aim + side);
         self.bobber = (d.0 * self.line, d.1 * self.line);
         ctx.audio.set_position(self.voice, Some(at(self.bobber)));
-        ctx.audio.set_voice_param(self.voice, "tension", self.tension.min(1.0));
+        ctx.audio
+            .set_voice_param(self.voice, "tension", self.tension.min(1.0));
         // Past breaking strain the line creaks; hold it there and it parts.
         if self.tension >= 0.92 + skill * 0.4 {
             if self.strain == 0.0 {
@@ -337,7 +391,7 @@ impl Fishing {
             self.slack = 0.0;
         }
         if self.line > 100.0 {
-            return Some("Spooled: it took every metre you had.");
+            return Some("Spooled: it took every bit of line you had.");
         }
         None
     }
@@ -347,7 +401,11 @@ impl Fishing {
         self.voice = Sound::NONE;
         if let Some(f) = self.fish.take() {
             ctx.audio.play("sfx/landed", Bus::EFFECTS);
-            call(ctx, Say::Call, format!("Landed! A {}, {:.1} kilos.", f.species.name, f.kg));
+            call(
+                ctx,
+                Say::Call,
+                format!("Landed! A {}, {:.1} kilos.", f.species.name, f.kg),
+            );
             self.landed.push((f.species.name, f.kg));
         }
         self.stage = Stage::Aim;
@@ -357,16 +415,23 @@ impl Fishing {
         let n = self.landed.len();
         let biggest = self.landed.iter().map(|f| f.1).fold(0.0, f32::max);
         let kilos: f32 = self.landed.iter().map(|f| f.1).sum();
-        let names: Vec<String> = self.landed.iter().map(|f| format!("a {} of {:.1} kilos", f.0, f.1)).collect();
+        let names: Vec<String> = self
+            .landed
+            .iter()
+            .map(|f| format!("a {} of {:.1} kilos", f.0, f.1))
+            .collect();
         let best = (biggest * 10.0).round() as i64;
         if self.gnasher() {
             let got = self.landed.iter().any(|f| f.0 == GNASHER.name);
             if got {
-                let mut r = Report::new(true, format!("Old Gnasher lies on the deck, {biggest:.0} kilos of grudge."))
-                    .detail("Half the harbour will say you made it up.")
-                    .renown(3)
-                    .stat("fish_caught", n as i32)
-                    .best("best_fish", best, false);
+                let mut r = Report::new(
+                    true,
+                    format!("Old Gnasher lies on the deck, {biggest:.0} kilos of grudge."),
+                )
+                .detail("Half the harbour will say you made it up.")
+                .renown(3)
+                .stat("fish_caught", n as i32)
+                .best("best_fish", best, false);
                 r.salvage = (kilos / 3.0).round() as i32;
                 return r;
             }
@@ -383,11 +448,17 @@ impl Fishing {
             if n == 0 {
                 "Nothing in the bucket but seawater.".to_string()
             } else {
-                format!("{} in the bucket: {}.", crate::words::count(n as i64, "fish", "fish"), crate::words::join_and(&names))
+                format!(
+                    "{} in the bucket: {}.",
+                    crate::words::count(n as i64, "fish", "fish"),
+                    crate::words::join_and(&names)
+                )
             },
         );
         if n > 0 {
-            r = r.stat("fish_caught", n as i32).best("best_fish", best, false);
+            r = r
+                .stat("fish_caught", n as i32)
+                .best("best_fish", best, false);
         }
         if ok {
             r = r.renown(if n >= self.target { 2 } else { 1 });
@@ -427,7 +498,11 @@ impl Play for Fishing {
         ctx.audio.set_listener(at((0.0, 0.0)), 0.0);
         for s in &mut self.schools {
             s.sound = ctx.audio.start_at_with(
-                if self.contest == Contest::Elite(Elite::OldGnasher) { "sfx/bubbles" } else { "sfx/school" },
+                if self.contest == Contest::Elite(Elite::OldGnasher) {
+                    "sfx/bubbles"
+                } else {
+                    "sfx/school"
+                },
                 Some(at(s.pos)),
                 Bus::EFFECTS,
                 Start {
@@ -478,7 +553,8 @@ impl Play for Fishing {
                         ctx.audio.play("sfx/tick", Bus::UI);
                     }
                 }
-                ctx.audio.set_listener(at((0.0, 0.0)), self.aim.rem_euclid(360.0));
+                ctx.audio
+                    .set_listener(at((0.0, 0.0)), self.aim.rem_euclid(360.0));
             }
             Stage::Load(p) => {
                 if ctx.action_held(Control::Act) {
@@ -501,10 +577,15 @@ impl Play for Fishing {
             Stage::Wait { bite, nibble } => {
                 let (b, n) = (bite - dt, nibble - dt);
                 if n <= 0.0 && n + dt > 0.0 && n < b {
-                    ctx.audio.play_at("sfx/nibble", at(self.bobber), Bus::EFFECTS);
+                    ctx.audio
+                        .play_at("sfx/nibble", at(self.bobber), Bus::EFFECTS);
                     if !self.nibbled {
                         self.nibbled = true;
-                        call(ctx, Say::Guide, "A nibble. Wait for the hard knock of a bite.");
+                        call(
+                            ctx,
+                            Say::Guide,
+                            "A nibble. Wait for the hard knock of a bite.",
+                        );
                     }
                 }
                 if b <= 0.0 {
@@ -514,7 +595,11 @@ impl Play for Fishing {
                     let window = 0.7 * env.time * (1.0 + env.skill("fishing_skill"));
                     self.stage = Stage::Bite(window);
                 } else {
-                    let n = if n <= 0.0 && b > 2.0 && env.run.rng.chance(0.5) { env.run.rng.range(0.6, b) } else { n };
+                    let n = if n <= 0.0 && b > 2.0 && env.run.rng.chance(0.5) {
+                        env.run.rng.range(0.6, b)
+                    } else {
+                        n
+                    };
                     self.stage = Stage::Wait { bite: b, nibble: n };
                 }
             }
@@ -549,11 +634,11 @@ impl Play for Fishing {
     fn status(&self, env: &Env) -> String {
         let stage = match self.stage {
             Stage::Aim | Stage::Load(_) => "Line in".to_string(),
-            Stage::Wait { .. } => format!("Bobber out at {} metres", self.line.round()),
+            Stage::Wait { .. } => format!("Bobber out at {}", crate::words::metres(self.line)),
             Stage::Bite(_) => "Bite!".into(),
             Stage::Fight => format!(
-                "Fighting, {} metres out, tension {} percent",
-                self.line.round(),
+                "Fighting, {} out, tension {} percent",
+                crate::words::metres(self.line),
                 (self.tension * 100.0).round()
             ),
         };
@@ -568,6 +653,71 @@ impl Play for Fishing {
 
     fn compass(&self, _env: &Env) -> String {
         self.compass_line()
+    }
+
+    fn advice(&self, _env: &Env) -> String {
+        let target = self.schools.iter().enumerate().min_by(|a, b| {
+            (a.1.taken as f32 * 15.0 + dist((0.0, 0.0), a.1.pos))
+                .total_cmp(&(b.1.taken as f32 * 15.0 + dist((0.0, 0.0), b.1.pos)))
+        });
+        let ticks = |d: f32| (((d - 8.0) / 40.0 * 5.0).round() as i32).clamp(1, 5);
+        match self.stage {
+            Stage::Aim => {
+                let Some((i, s)) = target else { return "Hold {Act} to load a cast.".into() };
+                let what = if self.gnasher() { "The hole".to_string() } else { format!("School {}", i + 1) };
+                let d = dist((0.0, 0.0), s.pos);
+                let off = turn_to(self.aim.rem_euclid(360.0), helm::bearing((0.0, 0.0), s.pos));
+                if off.abs() >= 8.0 {
+                    format!(
+                        "{what} is {} degrees {}. Hold {} to turn the rod onto it.",
+                        off.abs().round(),
+                        if off > 0.0 { "right" } else { "left" },
+                        if off > 0.0 { "{Right}" } else { "{Left}" }
+                    )
+                } else {
+                    let n = ticks(d);
+                    format!(
+                        "The rod is on {}, {}. Hold {{Act}}, count {} {}, and let go.",
+                        what.to_lowercase(),
+                        crate::words::metres(d),
+                        n,
+                        if n == 1 { "tick" } else { "ticks" }
+                    )
+                }
+            }
+            Stage::Load(p) => {
+                let n = target.map_or(3, |(_, s)| ticks(dist((0.0, 0.0), s.pos)));
+                let now = (p * 5.0).floor() as i32;
+                if now >= n {
+                    "Let go of {Act} now to throw.".into()
+                } else {
+                    format!("Keep holding {{Act}}: let go at tick {n}. You are at {now}.")
+                }
+            }
+            Stage::Wait { .. } => {
+                "Wait for the hard knock and the call of a bite, then press {Act}. Nibbles are light taps: let them go. {Act} now reels in to cast again.".into()
+            }
+            Stage::Bite(_) => "Press {Act} now to strike.".into(),
+            Stage::Fight => {
+                let run = self.fish.as_ref().and_then(|f| f.run);
+                if self.strain > 0.0 || self.tension >= 0.85 {
+                    "Near breaking: hold {Down} to give line until the creaking stops.".into()
+                } else if run == Some(-1) {
+                    "It runs left: hold {Right} to pull against it.".into()
+                } else if run == Some(1) {
+                    "It runs right: hold {Left} to pull against it.".into()
+                } else if run == Some(0) {
+                    "It runs deep: hold steady, and give line with {Down} if the line creaks.".into()
+                } else if self.tension < 0.2 {
+                    "The line is slack: hold {Up} to reel, or it shakes the hook.".into()
+                } else {
+                    format!(
+                        "Good tension. Hold {{Up}} to reel it in, {} out. Let go when the line creaks.",
+                        crate::words::metres(self.line)
+                    )
+                }
+            }
+        }
     }
 
     fn sonar(&mut self, ctx: &mut Ctx<Saltwake>, _env: &mut Env) {
@@ -603,17 +753,41 @@ impl Play for Fishing {
             v.dot(s, sc.pos, v.len(5.0), [60, 110, 140]);
         }
         let rod = ahead(self.aim);
-        s.line(v.pt((0.0, 0.0)), v.pt((rod.0 * 6.0, rod.1 * 6.0)), 3.0, helm::YOU);
+        s.line(
+            v.pt((0.0, 0.0)),
+            v.pt((rod.0 * 6.0, rod.1 * 6.0)),
+            3.0,
+            helm::YOU,
+        );
         if !matches!(self.stage, Stage::Aim | Stage::Load(_)) {
-            let col = if self.tension > 0.85 { helm::RIVAL } else { helm::GOOD };
-            s.line(v.pt((rod.0 * 6.0, rod.1 * 6.0)), v.pt(self.bobber), 2.0, col);
+            let col = if self.tension > 0.85 {
+                helm::RIVAL
+            } else {
+                helm::GOOD
+            };
+            s.line(
+                v.pt((rod.0 * 6.0, rod.1 * 6.0)),
+                v.pt(self.bobber),
+                2.0,
+                col,
+            );
             v.dot(s, self.bobber, 6.0, helm::RIVAL);
         }
         if let Stage::Load(p) = self.stage {
             s.rect(20.0, 570.0, 300.0 * p, 12.0, helm::MARK);
         }
         if self.stage == Stage::Fight {
-            s.rect(20.0, 570.0, 300.0 * self.tension.min(1.0), 12.0, if self.tension > 0.85 { helm::RIVAL } else { helm::GOOD });
+            s.rect(
+                20.0,
+                570.0,
+                300.0 * self.tension.min(1.0),
+                12.0,
+                if self.tension > 0.85 {
+                    helm::RIVAL
+                } else {
+                    helm::GOOD
+                },
+            );
         }
         v.boat(s, (0.0, 0.0), 0.0, helm::YOU);
     }
@@ -629,10 +803,21 @@ impl Fishing {
             let side = if off.abs() < 8.0 {
                 "straight down the rod".to_string()
             } else {
-                format!("{} degrees {}", off.abs().round(), if off > 0.0 { "right" } else { "left" })
+                format!(
+                    "{} degrees {}",
+                    off.abs().round(),
+                    if off > 0.0 { "right" } else { "left" }
+                )
             };
-            let what = if self.gnasher() { "the hole".to_string() } else { format!("school {}", i + 1) };
-            parts.push(format!("{what}, {side}, {}", crate::words::metres(dist((0.0, 0.0), s.pos))));
+            let what = if self.gnasher() {
+                "the hole".to_string()
+            } else {
+                format!("school {}", i + 1)
+            };
+            parts.push(format!(
+                "{what}, {side}, {}",
+                crate::words::metres(dist((0.0, 0.0), s.pos))
+            ));
         }
         crate::words::sentences(&parts)
     }

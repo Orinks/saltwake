@@ -44,6 +44,7 @@ impl Menu for Title {
         if !ctx.game.profile.loaded {
             ctx.game.profile = Profile::load(&mut ctx.vault);
         }
+        crate::words::set_feet(ctx.settings.game.feet);
         music::play(ctx, "music/saltwake_theme");
         music::bed(ctx, "");
         hearken::menu::menu_enter(self, ctx);
@@ -67,12 +68,15 @@ impl Menu for Title {
                 run.chart.len()
             );
             items.push(
-                MenuItem::new("Continue the tide", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                    if let Some(run) = load_run(&mut ctx.vault) {
-                        ctx.game.run = Some(run);
-                        ctx.reset_to(Voyage::new());
-                    }
-                })
+                MenuItem::new(
+                    "Continue the tide",
+                    |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                        if let Some(run) = load_run(&mut ctx.vault) {
+                            ctx.game.run = Some(run);
+                            ctx.reset_to(Voyage::new());
+                        }
+                    },
+                )
                 .help(help),
             );
         }

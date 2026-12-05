@@ -50,7 +50,8 @@ pub struct Slalom {
 
 impl Slalom {
     pub fn new(contest: Contest, env: &mut Env) -> Slalom {
-        let width = (8.0 - env.difficulty * 1.2 + env.run.modifier("slalom_skill") * 8.0).clamp(4.5, 10.0);
+        let width =
+            (8.0 - env.difficulty * 1.2 + env.run.modifier("slalom_skill") * 8.0).clamp(4.5, 10.0);
         let rng = &mut env.run.rng;
         let n = match contest {
             Contest::Plain(_) => 10,
@@ -104,7 +105,11 @@ impl Slalom {
             trick_points: 0.0,
             air: 0.0,
             crest: 0.0,
-            current: if crosscurrent { 3.6 } else { env.run.sea.roughness() * 0.8 },
+            current: if crosscurrent {
+                3.6
+            } else {
+                env.run.sea.roughness() * 0.8
+            },
             current_phase: 0.0,
             boost_in: 0.0,
             free_miss: env.run.has_tag("free_miss"),
@@ -223,7 +228,9 @@ impl Play for Slalom {
         self.boost_in -= dt;
         self.current_phase += dt * 0.25;
         let resist = 1.0 - env.skill("current_resist").clamp(0.0, 0.8);
-        let set = self.current * resist * (self.current_phase.sin() * 0.6 + 0.4 * (self.current_phase * 2.3).cos());
+        let set = self.current
+            * resist
+            * (self.current_phase.sin() * 0.6 + 0.4 * (self.current_phase * 2.3).cos());
         self.helm.drift = (set, 0.0);
         if self.air > 0.0 {
             self.air -= dt;
@@ -267,7 +274,10 @@ impl Play for Slalom {
                     self.misses += 1;
                     self.penalty += 3.0;
                     ctx.audio.play("sfx/splash", Bus::EFFECTS);
-                    warn(ctx, format!("Missed gate {}. Three seconds.", self.next + 1));
+                    warn(
+                        ctx,
+                        format!("Missed gate {}. Three seconds.", self.next + 1),
+                    );
                 }
                 self.next += 1;
                 self.ring_next(ctx);
@@ -282,31 +292,58 @@ impl Play for Slalom {
             let t = self.time();
             let tenths = (t * 10.0).round() as i64;
             let tricks = if self.tricks > 0 {
-                format!(" {} jumps for {} points.", self.tricks, self.trick_points.round())
+                format!(
+                    " {} jumps for {} points.",
+                    self.tricks,
+                    self.trick_points.round()
+                )
             } else {
                 String::new()
             };
             let clean = self.misses == 0;
             if t <= self.par {
-                let mut r = Report::new(true, format!("Through in {t:.1} seconds, under the {:.0} to beat.", self.par))
-                    .detail(format!("{}{tricks}", if clean { "Clean, every gate." } else { "" }))
-                    .renown(if clean { 3 } else { 2 })
-                    .stat("slaloms_cleared", 1)
-                    .best("best_slalom", tenths, true);
+                let mut r = Report::new(
+                    true,
+                    format!(
+                        "Through in {t:.1} seconds, under the {:.0} to beat.",
+                        self.par
+                    ),
+                )
+                .detail(format!(
+                    "{}{tricks}",
+                    if clean { "Clean, every gate." } else { "" }
+                ))
+                .renown(if clean { 3 } else { 2 })
+                .stat("slaloms_cleared", 1)
+                .best("best_slalom", tenths, true);
                 r.salvage = (8.0 * env.difficulty + self.trick_points / 5.0).round() as i32;
                 return Some(r);
             }
-            let mut r = Report::new(false, format!("{t:.1} seconds, over the {:.0} to beat.", self.par)).detail(tricks);
+            let mut r = Report::new(
+                false,
+                format!("{t:.1} seconds, over the {:.0} to beat.", self.par),
+            )
+            .detail(tricks);
             r.salvage = (self.trick_points / 10.0).round() as i32;
             return Some(r);
         }
         if self.time() > self.par * 1.8 {
-            return Some(Report::new(false, "The course boat waves you in. The clock ran out of patience."));
+            return Some(Report::new(
+                false,
+                "The course boat waves you in. The clock ran out of patience.",
+            ));
         }
         // Wandered far off the course.
         if let Some(g) = self.gates.get(self.next) {
             if dist(me, g.centre) > 120.0 {
-                warn(ctx, format!("Off the course. Gate {} is {}.", self.next + 1, self.gate_side()));
+                warn(
+                    ctx,
+                    format!(
+                        "Off the course. Gate {} is {}.",
+                        self.next + 1,
+                        self.gate_side()
+                    ),
+                );
                 self.helm.pos = (g.centre.0, g.centre.1 - 30.0);
                 self.helm.heading = 0.0;
                 self.penalty += 5.0;
@@ -331,9 +368,29 @@ impl Play for Slalom {
 
     fn compass(&self, _env: &Env) -> String {
         match self.gates.get(self.next) {
-            Some(_) => format!("{} Gate {} is {}.", self.helm.line(), self.next + 1, self.gate_side()),
+            Some(_) => format!(
+                "{} Gate {} is {}.",
+                self.helm.line(),
+                self.next + 1,
+                self.gate_side()
+            ),
             None => self.helm.line(),
         }
+    }
+
+    fn advice(&self, env: &Env) -> String {
+        if self.crest > 0.0 {
+            return "On a wake crest: {Act} jumps now.".into();
+        }
+        let Some(g) = self.gates.get(self.next) else {
+            return "Through the last gate.".into();
+        };
+        let mut s = helm::steer_to(&self.helm, g.centre, &format!("gate {}", self.next + 1));
+        s.push_str(" Pass between its buoys, where the bell rings.");
+        if self.time() > self.par * 0.8 && env.run.grit > 0 {
+            s.push_str(" The clock is close: {Act} on flat water burns a grit for speed.");
+        }
+        s
     }
 
     fn sonar(&mut self, ctx: &mut Ctx<Saltwake>, _env: &mut Env) {
@@ -341,10 +398,18 @@ impl Play for Slalom {
         let h = self.helm.heading;
         let mut parts = Vec::new();
         if let Some(g) = self.gates.get(self.next) {
-            parts.push(format!("Gate {}, {}", self.next + 1, where_is(me, h, g.centre)));
+            parts.push(format!(
+                "Gate {}, {}",
+                self.next + 1,
+                where_is(me, h, g.centre)
+            ));
         }
         if let Some(g) = self.gates.get(self.next + 1) {
-            parts.push(format!("then gate {}, {}", self.next + 2, where_is(me, h, g.centre)));
+            parts.push(format!(
+                "then gate {}, {}",
+                self.next + 2,
+                where_is(me, h, g.centre)
+            ));
         }
         if let Some(r) = self
             .ramps

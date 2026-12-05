@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+- Practice, on the quay menu: a short spoken lesson for each contest, then
+  a try on calm water with nothing won or lost. Start with the boat race.
+- H in any contest says what to do next: which way to turn and how far,
+  when to slow, brace or jump, how long to load a cast, or which way to swim
+  in a wreck, weighed against your breath.
+- Distances are said in feet. Settings, Distances in, switches back to metres.
+- Discord status, for builds made with a Saltwake Discord application ID.
+  Settings, Discord status, turns it off.
+
+### Changed
+- The wreck dive help explains the decks, the keys that find things and a
+  plan that works.
+
 ## 0.3.0
 
 Saltwake now runs on Hearken, in Rust, and every contest has been rebuilt

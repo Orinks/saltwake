@@ -241,7 +241,10 @@ impl State<Saltwake> for StoryletScreen {
                         }
                     }
                     Key::Up => {
-                        self.page = self.page.saturating_sub(1).min(pages.len().saturating_sub(1));
+                        self.page = self
+                            .page
+                            .saturating_sub(1)
+                            .min(pages.len().saturating_sub(1));
                         if let Some(p) = pages.get(self.page) {
                             ctx.say(p.clone());
                         }

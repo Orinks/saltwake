@@ -20,7 +20,12 @@ const W: i32 = 6;
 const H: i32 = 6;
 /// Metres between compartments, for positioning sound.
 const SPACING: f32 = 5.0;
-const DIRS: [(i32, i32, &str); 4] = [(0, 1, "north"), (1, 0, "east"), (0, -1, "south"), (-1, 0, "west")];
+const DIRS: [(i32, i32, &str); 4] = [
+    (0, 1, "north"),
+    (1, 0, "east"),
+    (0, -1, "south"),
+    (-1, 0, "west"),
+];
 
 type Cell = (i32, i32);
 
@@ -41,10 +46,18 @@ fn offset(from: Cell, to: Cell) -> String {
     let (dx, dy) = (to.0 - from.0, to.1 - from.1);
     let mut parts = Vec::new();
     if dy != 0 {
-        parts.push(format!("{} {}", dy.abs(), if dy > 0 { "north" } else { "south" }));
+        parts.push(format!(
+            "{} {}",
+            dy.abs(),
+            if dy > 0 { "north" } else { "south" }
+        ));
     }
     if dx != 0 {
-        parts.push(format!("{} {}", dx.abs(), if dx > 0 { "east" } else { "west" }));
+        parts.push(format!(
+            "{} {}",
+            dx.abs(),
+            if dx > 0 { "east" } else { "west" }
+        ));
     }
     if parts.is_empty() {
         "right here".into()
@@ -127,6 +140,26 @@ impl Deck {
         self.distances((0, 0), false).iter().all(|&d| d >= 0)
     }
 
+    /// The way from `from` to `to` on this deck: how many compartments,
+    /// and which way the first stroke goes. None when there is no way.
+    fn route(&self, from: Cell, to: Cell) -> Option<(i32, usize)> {
+        let d = self.distances(to, false);
+        let steps = d[idx(from)];
+        if steps < 0 {
+            return None;
+        }
+        if steps == 0 {
+            return Some((0, 0));
+        }
+        let first = (0..4).find(|&k| {
+            self.can(from, k) && {
+                let n = (from.0 + DIRS[k].0, from.1 + DIRS[k].1);
+                d[idx(n)] == steps - 1 && !self.eels.contains(&n)
+            }
+        })?;
+        Some((steps, first))
+    }
+
     fn special(&self, c: Cell) -> bool {
         c == self.up || Some(c) == self.down || Some(c) == self.strongbox
     }
@@ -186,7 +219,11 @@ impl Deck {
             .filter(|&c| !deck.special(c))
             .collect();
         // Eels keep to dead ends, so they never block the only way on.
-        let mut ends: Vec<Cell> = free.iter().copied().filter(|&c| deck.exits(c).len() == 1).collect();
+        let mut ends: Vec<Cell> = free
+            .iter()
+            .copied()
+            .filter(|&c| deck.exits(c).len() == 1)
+            .collect();
         for _ in 0..eels {
             if ends.is_empty() {
                 break;
@@ -263,7 +300,8 @@ impl Dive {
             _ => 2,
         };
         let eels = (env.difficulty * 1.2).round() as usize;
-        let breath_max = (90.0 + env.skill("breath") * 5.0 + env.skill("dive_skill") * 50.0) / env.difficulty.powf(0.25);
+        let breath_max = (90.0 + env.skill("breath") * 5.0 + env.skill("dive_skill") * 50.0)
+            / env.difficulty.powf(0.25);
         let rng = &mut env.run.rng;
         let mut decks = Vec::new();
         let mut up = (rng.int(1, W - 2), 0);
@@ -292,8 +330,16 @@ impl Dive {
             shark_sound: Sound::NONE,
             shark_in: if shark { 6.0 } else { f32::MAX },
             creak: None,
-            collapse_in: if contest == Contest::Elite(Elite::CollapsingHulk) { 9.0 } else { f32::MAX },
-            leviathan_in: if contest == Contest::Boss(Boss::Leviathan) { 20.0 } else { f32::MAX },
+            collapse_in: if contest == Contest::Elite(Elite::CollapsingHulk) {
+                9.0
+            } else {
+                f32::MAX
+            },
+            leviathan_in: if contest == Contest::Boss(Boss::Leviathan) {
+                20.0
+            } else {
+                f32::MAX
+            },
             pass: 0.0,
             hazard_sense: env.run.has_tag("hazard_sense"),
             shark_skin: env.run.has_tag("shark_skin"),
@@ -354,7 +400,12 @@ impl Dive {
     }
 
     fn exits_line(&self) -> String {
-        let names: Vec<String> = self.here().exits(self.me).iter().map(|&d| DIRS[d].2.to_string()).collect();
+        let names: Vec<String> = self
+            .here()
+            .exits(self.me)
+            .iter()
+            .map(|&d| DIRS[d].2.to_string())
+            .collect();
         format!("Open {}.", crate::words::join_and(&names))
     }
 
@@ -413,7 +464,8 @@ impl Dive {
             self.carrying = true;
             ctx.audio.play("sfx/haul", Bus::EFFECTS);
             found.push(if env.handling.winch {
-                "The strongbox. You clip it to the winch line; it rides up with you, weightless.".into()
+                "The strongbox. You clip it to the winch line; it rides up with you, weightless."
+                    .into()
             } else {
                 "The strongbox! Heavy. You will swim slower with it.".into()
             });
@@ -429,7 +481,15 @@ impl Dive {
             call(ctx, Say::Find, found.join(" "));
         }
         if up_here {
-            call(ctx, Say::Find, if self.deck == 0 { "The anchor line. {Ascend} surfaces." } else { "The hatch up." });
+            call(
+                ctx,
+                Say::Find,
+                if self.deck == 0 {
+                    "The anchor line. {Ascend} surfaces."
+                } else {
+                    "The hatch up."
+                },
+            );
         }
         if down_here {
             call(ctx, Say::Find, "A hatch down. {Descend} goes through.");
@@ -468,19 +528,28 @@ impl Dive {
         let deepest = self.deepest as i64 + 1;
         let boss = matches!(self.contest, Contest::Boss(_) | Contest::Elite(_));
         if self.carrying {
-            let mut r = Report::new(true, "You break the surface with the strongbox in your arms.")
-                .detail(format!("{} caches besides, from {} decks down.", self.caches, deepest))
-                .renown(2)
-                .stat("dives_completed", 1)
-                .best("deepest_dive", deepest, false);
+            let mut r = Report::new(
+                true,
+                "You break the surface with the strongbox in your arms.",
+            )
+            .detail(format!(
+                "{} caches besides, from {} decks down.",
+                self.caches, deepest
+            ))
+            .renown(2)
+            .stat("dives_completed", 1)
+            .best("deepest_dive", deepest, false);
             r.salvage = self.haul + (10.0 * env.difficulty).round() as i32;
             return r;
         }
         if !boss && self.caches >= 2 {
-            let mut r = Report::new(true, format!("Up the line with {} caches. A fair haul.", self.caches))
-                .renown(1)
-                .stat("dives_completed", 1)
-                .best("deepest_dive", deepest, false);
+            let mut r = Report::new(
+                true,
+                format!("Up the line with {} caches. A fair haul.", self.caches),
+            )
+            .renown(1)
+            .stat("dives_completed", 1)
+            .best("deepest_dive", deepest, false);
             r.salvage = self.haul;
             return r;
         }
@@ -544,7 +613,10 @@ impl Dive {
             let (cell, dir) = (cr.cell, cr.dir);
             self.creak = None;
             let other = (cell.0 + DIRS[dir].0, cell.1 + DIRS[dir].1);
-            let p = ((pos(cell).0 + pos(other).0) / 2.0, (pos(cell).1 + pos(other).1) / 2.0);
+            let p = (
+                (pos(cell).0 + pos(other).0) / 2.0,
+                (pos(cell).1 + pos(other).1) / 2.0,
+            );
             ctx.audio.play_at("sfx/collapse", helm::at(p), Bus::EFFECTS);
             ctx.rumble(hearken::rumble::Effect::thump(0.5));
             let deck = &mut self.decks[self.deck];
@@ -592,7 +664,11 @@ impl Dive {
             if self.me == cell || self.me == other {
                 warn(ctx, "The timbers right over you groan. Move!");
             } else if self.hazard_sense {
-                call(ctx, Say::Warn, format!("Timbers failing, {}.", offset(self.me, other)));
+                call(
+                    ctx,
+                    Say::Warn,
+                    format!("Timbers failing, {}.", offset(self.me, other)),
+                );
             }
         }
     }
@@ -603,11 +679,18 @@ impl Dive {
             if self.pass <= 0.0 {
                 ctx.rumble(hearken::rumble::Effect::thump(1.0));
                 if self.here().tight[idx(self.me)] {
-                    call(ctx, Say::Call, "It passes. The wreck shudders, but the narrow space held you.");
+                    call(
+                        ctx,
+                        Say::Call,
+                        "It passes. The wreck shudders, but the narrow space held you.",
+                    );
                 } else {
                     env.hit(ctx, 3.0);
                     self.lose_breath(10.0);
-                    warn(ctx, "The leviathan rolls the wreck. You are thrown against the hull.");
+                    warn(
+                        ctx,
+                        "The leviathan rolls the wreck. You are thrown against the hull.",
+                    );
                 }
             }
             return;
@@ -619,7 +702,8 @@ impl Dive {
         self.leviathan_in = (26.0 / env.difficulty).max(14.0);
         self.pass = 5.0 * env.time;
         let side = if env.run.rng.chance(0.5) { -20.0 } else { 45.0 };
-        ctx.audio.play_at("sfx/leviathan", Vec3::new(side, 15.0, 0.0), Bus::EFFECTS);
+        ctx.audio
+            .play_at("sfx/leviathan", Vec3::new(side, 15.0, 0.0), Bus::EFFECTS);
         warn(ctx, "The leviathan is turning back. Find a tight space.");
     }
 }
@@ -670,7 +754,11 @@ impl Play for Dive {
 
     fn begin(&mut self, ctx: &mut Ctx<Saltwake>, _env: &mut Env) {
         self.sound_deck(ctx);
-        call(ctx, Say::Call, format!("Down the line. Deck 1 of {}.", self.decks.len()));
+        call(
+            ctx,
+            Say::Call,
+            format!("Down the line. Deck 1 of {}.", self.decks.len()),
+        );
         let exits = self.exits_line();
         call(ctx, Say::Guide, exits);
     }
@@ -730,7 +818,11 @@ impl Play for Dive {
                 self.swim(ctx, env, d);
             }
         }
-        let rate = if self.carrying && !env.handling.winch { 1.25 } else { 1.0 };
+        let rate = if self.carrying && !env.handling.winch {
+            1.25
+        } else {
+            1.0
+        };
         self.lose_breath(dt * rate);
         if let Some((e, t)) = &mut self.lunge {
             *t -= dt;
@@ -738,7 +830,9 @@ impl Play for Dive {
                 let e = *e;
                 self.lunge = None;
                 let deck = &self.decks[self.deck];
-                let adjacent = (0..4).any(|d| deck.can(self.me, d) && (self.me.0 + DIRS[d].0, self.me.1 + DIRS[d].1) == e);
+                let adjacent = (0..4).any(|d| {
+                    deck.can(self.me, d) && (self.me.0 + DIRS[d].0, self.me.1 + DIRS[d].1) == e
+                });
                 if adjacent {
                     ctx.audio.play_at("sfx/bite_eel", spot(e), Bus::EFFECTS);
                     if self.shark_skin {
@@ -771,8 +865,11 @@ impl Play for Dive {
         }
         if self.breath <= 0.0 {
             env.hit(ctx, 2.0);
-            let mut r = Report::new(false, "The dark closes in. Your crew hauls you up the line, blue-lipped.")
-                .detail("Half of what you carried slipped away.");
+            let mut r = Report::new(
+                false,
+                "The dark closes in. Your crew hauls you up the line, blue-lipped.",
+            )
+            .detail("Half of what you carried slipped away.");
             r.salvage = self.haul / 2;
             return Some(r);
         }
@@ -787,7 +884,11 @@ impl Play for Dive {
             self.breath.max(0.0),
             self.caches,
             self.haul,
-            if self.carrying { " Carrying the strongbox." } else { "" },
+            if self.carrying {
+                " Carrying the strongbox."
+            } else {
+                ""
+            },
             env.run.hull
         )
     }
@@ -795,12 +896,100 @@ impl Play for Dive {
     fn compass(&self, _env: &Env) -> String {
         let d = self.here();
         let mut parts = vec![self.exits_line()];
-        let up = if self.deck == 0 { "The anchor line" } else { "The hatch up" };
+        let up = if self.deck == 0 {
+            "The anchor line"
+        } else {
+            "The hatch up"
+        };
         parts.push(format!("{up}, {}.", offset(self.me, d.up)));
         if let Some(c) = d.down {
             parts.push(format!("The hatch down, {}.", offset(self.me, c)));
         }
         parts.join(" ")
+    }
+
+    fn advice(&self, env: &Env) -> String {
+        let d = self.here();
+        let me = self.me;
+        // Seconds a stroke takes, and breath spent on each.
+        let slow = self.carrying && !env.handling.winch;
+        let stroke = 0.55 / (1.0 + env.skill("dive_skill")) * if slow { 1.4 } else { 1.0 };
+        let rate = if slow { 1.25 } else { 1.0 };
+        // Compartments back to the anchor line, through every deck above.
+        let mut home = d.route(me, d.up).map_or(99, |r| r.0);
+        for k in 0..self.deck {
+            let above = &self.decks[k];
+            if let Some(down) = above.down {
+                home += above.route(down, above.up).map_or(99, |r| r.0);
+            }
+        }
+        let need = home as f32 * stroke * rate * 1.3 + 4.0;
+        let way = |what: &str, to: Cell| -> String {
+            match d.route(me, to) {
+                Some((0, _)) => format!("You are at {what}."),
+                Some((n, k)) => format!(
+                    "{} is {} away. Swim {} first.",
+                    crate::words::sentence(what),
+                    crate::words::count(n as i64, "compartment", "compartments"),
+                    DIRS[k].2
+                ),
+                None => format!("No open way to {what} from here."),
+            }
+        };
+        let up_name = if self.deck == 0 {
+            "the anchor line"
+        } else {
+            "the hatch up"
+        };
+        let up_key = if d.up == me {
+            if self.deck == 0 {
+                " {Ascend} surfaces."
+            } else {
+                " {Ascend} climbs."
+            }
+        } else {
+            ""
+        };
+        let breath = format!("{:.0} seconds of breath.", self.breath.max(0.0));
+        if self.breath < need {
+            let pocket = d
+                .pockets
+                .iter()
+                .filter_map(|&c| d.route(me, c).map(|r| (r.0, c)))
+                .min_by_key(|r| r.0);
+            if let Some((n, c)) = pocket {
+                if n < d.route(me, d.up).map_or(99, |r| r.0) {
+                    return format!(
+                        "{breath} Not enough to get home. {}",
+                        way("the nearest air pocket", c)
+                    );
+                }
+            }
+            return format!("{breath} Head home now. {}{up_key}", way(up_name, d.up));
+        }
+        if self.carrying {
+            return format!(
+                "{breath} You have the strongbox: take it home. {}{up_key}",
+                way(up_name, d.up)
+            );
+        }
+        if let Some(c) = d.strongbox {
+            return format!(
+                "{breath} The strongbox is on this deck. {}",
+                way("the strongbox", c)
+            );
+        }
+        if let Some(c) = d.down {
+            let mut s = format!(
+                "{breath} The strongbox is deeper. {}",
+                way("the hatch down", c)
+            );
+            if d.down == Some(me) {
+                s.push_str(" {Descend} goes through.");
+            }
+            return s;
+        }
+        format!("{breath} {}{up_key}", way(up_name, d.up))
     }
 
     fn sonar(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env) {
@@ -838,7 +1027,10 @@ impl Play for Dive {
         match item {
             Item::AirBladder => {
                 self.breath = (self.breath + 12.0).min(self.breath_max + 12.0);
-                ctx.say(format!("You breathe from the bladder. {:.0} seconds of breath.", self.breath));
+                ctx.say(format!(
+                    "You breathe from the bladder. {:.0} seconds of breath.",
+                    self.breath
+                ));
                 true
             }
             Item::Flare => {
@@ -873,16 +1065,36 @@ impl Play for Dive {
                 // North and east walls of each compartment; the edges of
                 // the deck close the rest.
                 if !d.can(c, 0) {
-                    s.line(v.pt((p.0 - half, p.1 + half)), v.pt((p.0 + half, p.1 + half)), 3.0, wall);
+                    s.line(
+                        v.pt((p.0 - half, p.1 + half)),
+                        v.pt((p.0 + half, p.1 + half)),
+                        3.0,
+                        wall,
+                    );
                 }
                 if !d.can(c, 1) {
-                    s.line(v.pt((p.0 + half, p.1 - half)), v.pt((p.0 + half, p.1 + half)), 3.0, wall);
+                    s.line(
+                        v.pt((p.0 + half, p.1 - half)),
+                        v.pt((p.0 + half, p.1 + half)),
+                        3.0,
+                        wall,
+                    );
                 }
                 if y == 0 {
-                    s.line(v.pt((p.0 - half, p.1 - half)), v.pt((p.0 + half, p.1 - half)), 3.0, wall);
+                    s.line(
+                        v.pt((p.0 - half, p.1 - half)),
+                        v.pt((p.0 + half, p.1 - half)),
+                        3.0,
+                        wall,
+                    );
                 }
                 if x == 0 {
-                    s.line(v.pt((p.0 - half, p.1 - half)), v.pt((p.0 - half, p.1 + half)), 3.0, wall);
+                    s.line(
+                        v.pt((p.0 - half, p.1 - half)),
+                        v.pt((p.0 - half, p.1 + half)),
+                        3.0,
+                        wall,
+                    );
                 }
             }
         }
@@ -901,7 +1113,12 @@ impl Play for Dive {
                 v.tag(s, pos(c), "strongbox", helm::MARK);
             }
         }
-        v.tag(s, pos(d.up), if self.deck == 0 { "line" } else { "up" }, helm::GOOD);
+        v.tag(
+            s,
+            pos(d.up),
+            if self.deck == 0 { "line" } else { "up" },
+            helm::GOOD,
+        );
         if let Some(c) = d.down {
             v.tag(s, pos(c), "down", helm::GOOD);
         }

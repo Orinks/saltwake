@@ -3,8 +3,8 @@
 
 use hearken::{Headless, InputEvent, Key};
 mod common;
-use saltwake::activity::ActivityScreen;
 use common::start;
+use saltwake::activity::ActivityScreen;
 use saltwake::rng::Rng;
 use saltwake::run::{Boss, Contest, Elite, Kind};
 use saltwake::{Profile, Run, Saltwake, Title, World};
@@ -29,9 +29,21 @@ const ELITES: [Elite; 8] = [
     Elite::Waterspout,
     Elite::FogRegatta,
 ];
-const BOSSES: [Boss; 4] = [Boss::Regatta, Boss::PaleFerry, Boss::Leviathan, Boss::Undertow];
-const VESSELS: [&str; 6] = ["skiff", "wavecutter", "pelican", "dredger", "swift", "lantern_jane"];
-const KEYS: [Key; 9] = [
+const BOSSES: [Boss; 4] = [
+    Boss::Regatta,
+    Boss::PaleFerry,
+    Boss::Leviathan,
+    Boss::Undertow,
+];
+const VESSELS: [&str; 6] = [
+    "skiff",
+    "wavecutter",
+    "pelican",
+    "dredger",
+    "swift",
+    "lantern_jane",
+];
+const KEYS: [Key; 10] = [
     Key::Up,
     Key::Down,
     Key::Left,
@@ -41,6 +53,7 @@ const KEYS: [Key; 9] = [
     Key::PageUp,
     Key::S,
     Key::C,
+    Key::H,
 ];
 
 fn contests() -> Vec<Contest> {
@@ -120,5 +133,8 @@ fn intros_name_the_players_keys() {
     h.frame(1.0 / 30.0);
     let said = h.spoken().join(" ");
     assert!(!said.contains('{'), "{said}");
-    assert!(said.contains("Page Down") || said.contains("Page down"), "{said}");
+    assert!(
+        said.contains("Page Down") || said.contains("Page down"),
+        "{said}"
+    );
 }

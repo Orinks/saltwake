@@ -90,7 +90,12 @@ impl Salvage {
     fn report(&self) -> Report {
         let got = self.count(Fate::Hauled);
         let n = self.crates.len();
-        let value: i32 = self.crates.iter().filter(|c| c.state == Fate::Hauled).map(|c| c.value).sum();
+        let value: i32 = self
+            .crates
+            .iter()
+            .filter(|c| c.state == Fate::Hauled)
+            .map(|c| c.value)
+            .sum();
         let ok = got * 2 >= n;
         let mut r = Report::new(ok, format!("{got} of {n} crates aboard."));
         if got > 0 {
@@ -198,7 +203,10 @@ impl Play for Salvage {
                 c.state = Fate::Sunk;
                 ctx.audio.stop(c.sound, 600);
                 ctx.audio.play_at("sfx/bubbles", at(c.pos), Bus::EFFECTS);
-                warn(ctx, format!("A crate goes down, {}.", where_is(me, h, c.pos)));
+                warn(
+                    ctx,
+                    format!("A crate goes down, {}.", where_is(me, h, c.pos)),
+                );
             }
         }
         if let Some(v) = taken {
@@ -228,7 +236,22 @@ impl Play for Salvage {
     fn compass(&self, _env: &Env) -> String {
         let mut s = self.helm.line();
         if let Some(c) = self.nearest() {
-            s.push_str(&format!(" Nearest crate, {}.", where_is(self.helm.pos, self.helm.heading, c.pos)));
+            s.push_str(&format!(
+                " Nearest crate, {}.",
+                where_is(self.helm.pos, self.helm.heading, c.pos)
+            ));
+        }
+        s
+    }
+
+    fn advice(&self, _env: &Env) -> String {
+        let Some(c) = self.nearest() else {
+            return "Nothing left afloat.".into();
+        };
+        let d = dist(self.helm.pos, c.pos);
+        let mut s = helm::steer_to(&self.helm, c.pos, "the nearest crate");
+        if self.pace < f32::MAX && d < 25.0 && self.helm.speed >= self.pace {
+            s.push_str(" Hold {Down} to slow to a crawl, or you will pass it by.");
         }
         s
     }
@@ -236,7 +259,11 @@ impl Play for Salvage {
     fn sonar(&mut self, ctx: &mut Ctx<Saltwake>, _env: &mut Env) {
         let me = self.helm.pos;
         let h = self.helm.heading;
-        let mut afloat: Vec<&Crate> = self.crates.iter().filter(|c| c.state == Fate::Afloat).collect();
+        let mut afloat: Vec<&Crate> = self
+            .crates
+            .iter()
+            .filter(|c| c.state == Fate::Afloat)
+            .collect();
         afloat.sort_by(|a, b| dist(me, a.pos).total_cmp(&dist(me, b.pos)));
         let parts: Vec<String> = afloat
             .iter()

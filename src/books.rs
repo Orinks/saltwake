@@ -81,7 +81,10 @@ impl State<Saltwake> for Reader {
     }
 
     fn lines(&self, _ctx: &Ctx<Saltwake>) -> Vec<String> {
-        vec![self.title.clone(), self.paras.get(self.at).cloned().unwrap_or_default()]
+        vec![
+            self.title.clone(),
+            self.paras.get(self.at).cloned().unwrap_or_default(),
+        ]
     }
 
     fn help(&self, _ctx: &Ctx<Saltwake>) -> String {
@@ -202,12 +205,19 @@ impl Menu for Listing {
                     })
                 }
             };
-            items.push(if help.is_empty() { item } else { item.help(help) });
+            items.push(if help.is_empty() {
+                item
+            } else {
+                item.help(help)
+            });
         }
-        items.push(MenuItem::new("Close", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-            ctx.play_ui(hearken::UiSound::Back);
-            ctx.pop()
-        }));
+        items.push(MenuItem::new(
+            "Close",
+            |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.play_ui(hearken::UiSound::Back);
+                ctx.pop()
+            },
+        ));
         items
     }
 }
@@ -215,31 +225,27 @@ impl Menu for Listing {
 // ---- the quay's books -------------------------------------------------------
 
 pub fn almanac() -> Listing {
-    Listing::new(
-        "The Drowned Almanac",
-        "",
-        |ctx: &Ctx<Saltwake>| {
-            let held = &ctx.game.profile.almanac;
-            let c = data::content();
-            let mut out = Vec::new();
-            for v in &c.volumes {
-                let total = c.pages.iter().filter(|p| p.volume == v.id).count();
-                let have = c
-                    .pages
-                    .iter()
-                    .filter(|p| p.volume == v.id && held.contains(&p.id))
-                    .count();
-                let vid = v.id.clone();
-                let vtitle = v.title.clone();
-                out.push(
-                    Entry::new(format!("{}, {have} of {total} pages", v.title))
-                        .help(v.description.clone())
-                        .list(move |_ctx: &Ctx<Saltwake>| volume(&vid, &vtitle)),
-                );
-            }
-            out
-        },
-    )
+    Listing::new("The Drowned Almanac", "", |ctx: &Ctx<Saltwake>| {
+        let held = &ctx.game.profile.almanac;
+        let c = data::content();
+        let mut out = Vec::new();
+        for v in &c.volumes {
+            let total = c.pages.iter().filter(|p| p.volume == v.id).count();
+            let have = c
+                .pages
+                .iter()
+                .filter(|p| p.volume == v.id && held.contains(&p.id))
+                .count();
+            let vid = v.id.clone();
+            let vtitle = v.title.clone();
+            out.push(
+                Entry::new(format!("{}, {have} of {total} pages", v.title))
+                    .help(v.description.clone())
+                    .list(move |_ctx: &Ctx<Saltwake>| volume(&vid, &vtitle)),
+            );
+        }
+        out
+    })
     .with_intro(|ctx| {
         format!(
             "{} pages recovered of {}.",
@@ -298,41 +304,105 @@ const LEVELS: [(i64, &str); 6] = [
 type Bonds = &'static [(&'static str, &'static str)];
 
 const PEOPLE: [(&str, &str, &str, Bonds); 8] = [
-    ("odessa", "Odessa, the harbormaster", "met_odessa", &[
-        ("recognized", "She knows who the sea gave back."),
-        ("odessa_sworn", "Sworn crew: boards dry, lines free."),
-    ]),
-    ("mirabel", "Mirabel, behind the bar", "met_mirabel", &[
-        ("knows_rens_chowder", "She taught you Ren's chowder, off the page."),
-        ("mirabel_truth", "She knows the captain, and paid an installment back."),
-    ]),
-    ("brick", "Brick, the old champion", "met_brick", &[
-        ("brick_truth", "He told you about year seven."),
-        ("brick_coaching", "He coaches you at first light, from the wall."),
-        ("brick_riding", "He is back on the water."),
-        ("brick_entered", "Entered for the invitational, with you as his second."),
-    ]),
-    ("nereus", "Nereus, keeper of the Almanac", "met_nereus", &[
-        ("nereus_diving", "Diving again. The slate tally is climbing."),
-        ("nereus_new_book", "Keeping the new book: Greywater, living."),
-    ]),
-    ("cass", "Cass Veyle, your rival", "met_cass", &[
-        ("cass_knows", "She knows whose record she has been chasing."),
-        ("cass_listening", "Learning to hear the water."),
-        ("cass_heard", "She beat you fair, racing the water itself."),
-    ]),
-    ("sefton", "Sefton, the chandler", "met_sefton", &[
-        ("sefton_tithe", "You carry his storm tithe."),
-        ("brothers_reconciled", "Aldous came home when the season turned."),
-    ]),
-    ("keeper", "Edras, the Keeper", "met_keeper", &[
-        ("promised_keeper", "You promised him you would finish the rescue."),
-        ("liss_saved", "His daughter is home. The lamp rests."),
-    ]),
-    ("liss", "Liss, the lamp keeper's girl", "liss_saved", &[
-        ("key_answered", "The brass key is home in its locker."),
-        ("liss_apprentice", "Your apprentice. Her light rides home."),
-    ]),
+    (
+        "odessa",
+        "Odessa, the harbormaster",
+        "met_odessa",
+        &[
+            ("recognized", "She knows who the sea gave back."),
+            ("odessa_sworn", "Sworn crew: boards dry, lines free."),
+        ],
+    ),
+    (
+        "mirabel",
+        "Mirabel, behind the bar",
+        "met_mirabel",
+        &[
+            (
+                "knows_rens_chowder",
+                "She taught you Ren's chowder, off the page.",
+            ),
+            (
+                "mirabel_truth",
+                "She knows the captain, and paid an installment back.",
+            ),
+        ],
+    ),
+    (
+        "brick",
+        "Brick, the old champion",
+        "met_brick",
+        &[
+            ("brick_truth", "He told you about year seven."),
+            (
+                "brick_coaching",
+                "He coaches you at first light, from the wall.",
+            ),
+            ("brick_riding", "He is back on the water."),
+            (
+                "brick_entered",
+                "Entered for the invitational, with you as his second.",
+            ),
+        ],
+    ),
+    (
+        "nereus",
+        "Nereus, keeper of the Almanac",
+        "met_nereus",
+        &[
+            (
+                "nereus_diving",
+                "Diving again. The slate tally is climbing.",
+            ),
+            (
+                "nereus_new_book",
+                "Keeping the new book: Greywater, living.",
+            ),
+        ],
+    ),
+    (
+        "cass",
+        "Cass Veyle, your rival",
+        "met_cass",
+        &[
+            ("cass_knows", "She knows whose record she has been chasing."),
+            ("cass_listening", "Learning to hear the water."),
+            ("cass_heard", "She beat you fair, racing the water itself."),
+        ],
+    ),
+    (
+        "sefton",
+        "Sefton, the chandler",
+        "met_sefton",
+        &[
+            ("sefton_tithe", "You carry his storm tithe."),
+            (
+                "brothers_reconciled",
+                "Aldous came home when the season turned.",
+            ),
+        ],
+    ),
+    (
+        "keeper",
+        "Edras, the Keeper",
+        "met_keeper",
+        &[
+            (
+                "promised_keeper",
+                "You promised him you would finish the rescue.",
+            ),
+            ("liss_saved", "His daughter is home. The lamp rests."),
+        ],
+    ),
+    (
+        "liss",
+        "Liss, the lamp keeper's girl",
+        "liss_saved",
+        &[
+            ("key_answered", "The brass key is home in its locker."),
+            ("liss_apprentice", "Your apprentice. Her light rides home."),
+        ],
+    ),
 ];
 
 pub fn ties() -> Listing {
@@ -347,11 +417,24 @@ pub fn ties() -> Listing {
                     continue;
                 }
                 let a = p.quality(&format!("affinity_{id}"));
-                let level = LEVELS.iter().find(|(f, _)| a >= *f).map(|l| l.1).unwrap_or("strangers");
+                let level = LEVELS
+                    .iter()
+                    .find(|(f, _)| a >= *f)
+                    .map(|l| l.1)
+                    .unwrap_or("strangers");
                 let mut detail = vec![format!("Regard {a}.")];
-                detail.extend(bonds.iter().filter(|(q, _)| p.quality(q) > 0).map(|(_, t)| t.to_string()));
+                detail.extend(
+                    bonds
+                        .iter()
+                        .filter(|(q, _)| p.quality(q) > 0)
+                        .map(|(_, t)| t.to_string()),
+                );
                 let detail = detail.join(" ");
-                out.push(Entry::new(format!("{name}: {level}")).help(detail.clone()).say(detail));
+                out.push(
+                    Entry::new(format!("{name}: {level}"))
+                        .help(detail.clone())
+                        .say(detail),
+                );
             }
             if out.is_empty() {
                 out.push(Entry::new("Nobody at the quay knows you yet.").help(
@@ -398,12 +481,17 @@ pub fn memories() -> Listing {
                     .count();
                 let name = t.clone();
                 out.push(
-                    Entry::new(format!("{t}, {}", crate::words::count(n as i64, "memory", "memories")))
-                        .list(move |_ctx: &Ctx<Saltwake>| told_by(&name)),
+                    Entry::new(format!(
+                        "{t}, {}",
+                        crate::words::count(n as i64, "memory", "memories")
+                    ))
+                    .list(move |_ctx: &Ctx<Saltwake>| told_by(&name)),
                 );
             }
             if out.is_empty() {
-                out.push(Entry::new("Nothing yet. The quay is waiting to talk to you."));
+                out.push(Entry::new(
+                    "Nothing yet. The quay is waiting to talk to you.",
+                ));
             }
             out
         },
@@ -419,7 +507,11 @@ fn told_by(name: &str) -> Listing {
             .iter()
             .filter(|s| p.has_seen(&s.id) && teller(s) == name)
             .map(|s| {
-                let title = if s.title.is_empty() { "A moment".to_string() } else { s.title.clone() };
+                let title = if s.title.is_empty() {
+                    "A moment".to_string()
+                } else {
+                    s.title.clone()
+                };
                 let mut paras = s.pages.clone();
                 if paras.is_empty() {
                     paras.push("A moment with no words to it.".into());
@@ -442,8 +534,15 @@ pub fn achievements() -> Listing {
             c.achievements.len()
         ))];
         for cat in &c.categories {
-            let all: Vec<_> = c.achievements.iter().filter(|a| a.category == cat.id).collect();
-            let made = all.iter().filter(|a| p.achievements.contains_key(&a.id)).count();
+            let all: Vec<_> = c
+                .achievements
+                .iter()
+                .filter(|a| a.category == cat.id)
+                .collect();
+            let made = all
+                .iter()
+                .filter(|a| p.achievements.contains_key(&a.id))
+                .count();
             let cid = cat.id.clone();
             let ctitle = cat.title.clone();
             out.push(
@@ -488,15 +587,19 @@ pub fn sea_chest() -> Listing {
             let mut out = Vec::new();
             for id in &p.keepsakes {
                 if let Some(k) = data::keepsake(id) {
-                    out.push(Entry::new(format!("{}, waiting for its owner", k.name)).help(k.hint.clone()).read(
-                        k.name.clone(),
-                        vec![k.found.clone(), k.hint.clone()],
-                    ));
+                    out.push(
+                        Entry::new(format!("{}, waiting for its owner", k.name))
+                            .help(k.hint.clone())
+                            .read(k.name.clone(), vec![k.found.clone(), k.hint.clone()]),
+                    );
                 }
             }
             for id in &p.keepsakes_delivered {
                 if let Some(k) = data::keepsake(id) {
-                    out.push(Entry::new(format!("{}, home again", k.name)).read(k.name.clone(), vec![k.found.clone()]));
+                    out.push(
+                        Entry::new(format!("{}, home again", k.name))
+                            .read(k.name.clone(), vec![k.found.clone()]),
+                    );
                 }
             }
             if out.is_empty() {
@@ -513,7 +616,10 @@ pub fn chronicle() -> Listing {
     Listing::new("Chronicle", "", |ctx: &Ctx<Saltwake>| {
         let p = &ctx.game.profile;
         let mut lines = vec![
-            format!("Tides: {}. Homecomings: {}. Wrecks: {}.", p.tides, p.homecomings, p.wrecks),
+            format!(
+                "Tides: {}. Homecomings: {}. Wrecks: {}.",
+                p.tides, p.homecomings, p.wrecks
+            ),
             format!(
                 "Renown {}, level {}.{}",
                 p.renown,
@@ -522,7 +628,11 @@ pub fn chronicle() -> Listing {
                     .map(|n| format!(" {n} to the next level."))
                     .unwrap_or_default()
             ),
-            format!("Pearls in hand: {}. Salvage hauled, all told: {}.", p.pearls, p.stat("salvage_lifetime")),
+            format!(
+                "Pearls in hand: {}. Salvage hauled, all told: {}.",
+                p.pearls,
+                p.stat("salvage_lifetime")
+            ),
             format!(
                 "Races won: {}. Slaloms cleared: {}. Dives: {}. Storms crossed: {}.",
                 p.stat("races_won"),

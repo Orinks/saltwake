@@ -13,7 +13,9 @@ use super::{answer, call, warn, Env, Play, Report};
 use crate::run::{Contest, Elite, Item};
 use crate::{Control, Saltwake, Say};
 
-const NAMES: [&str; 8] = ["Ana", "Brin", "Corwen", "Dell", "Effie", "Ham", "Ilse", "Joss"];
+const NAMES: [&str; 8] = [
+    "Ana", "Brin", "Corwen", "Dell", "Effie", "Ham", "Ilse", "Joss",
+];
 
 struct Swimmer {
     name: &'static str,
@@ -61,7 +63,8 @@ impl Rescue {
                 let name = names.remove(rng.below(names.len()));
                 let d = ahead(rng.range(-80.0, 80.0));
                 let r = rng.range(45.0, 120.0);
-                let cold = rng.range(70.0, 110.0) * warmth / env.difficulty * if riptide { 0.7 } else { 1.0 };
+                let cold = rng.range(70.0, 110.0) * warmth / env.difficulty
+                    * if riptide { 0.7 } else { 1.0 };
                 Swimmer {
                     name,
                     pos: (d.0 * r, d.1 * r),
@@ -88,7 +91,10 @@ impl Rescue {
     }
 
     fn aboard(&self) -> u32 {
-        self.swimmers.iter().filter(|s| s.state == Fate::Aboard).count() as u32
+        self.swimmers
+            .iter()
+            .filter(|s| s.state == Fate::Aboard)
+            .count() as u32
     }
 
     fn count(&self, f: Fate) -> usize {
@@ -109,7 +115,12 @@ impl Rescue {
         let saved = self.count(Fate::Safe);
         let n = self.swimmers.len();
         let need = if self.rip.is_some() { 3 } else { 2 };
-        let names: Vec<String> = self.swimmers.iter().filter(|s| s.state == Fate::Safe).map(|s| s.name.to_string()).collect();
+        let names: Vec<String> = self
+            .swimmers
+            .iter()
+            .filter(|s| s.state == Fate::Safe)
+            .map(|s| s.name.to_string())
+            .collect();
         let ok = saved >= need;
         let head = if saved == n {
             format!("Everyone home: {}.", crate::words::join_and(&names))
@@ -179,8 +190,14 @@ impl Play for Rescue {
 
     fn tick(&mut self, ctx: &mut Ctx<Saltwake>, env: &mut Env, dt: f32) -> Option<Report> {
         self.clock += dt;
-        let in_rip = |p: P, rip: Option<(f32, f32)>| rip.is_some_and(|(a, b)| p.0 > a && p.0 < b && p.1 > -5.0);
-        self.helm.drift = if in_rip(self.helm.pos, self.rip) { (0.0, 2.2) } else { (0.0, 0.0) };
+        let in_rip = |p: P, rip: Option<(f32, f32)>| {
+            rip.is_some_and(|(a, b)| p.0 > a && p.0 < b && p.1 > -5.0)
+        };
+        self.helm.drift = if in_rip(self.helm.pos, self.rip) {
+            (0.0, 2.2)
+        } else {
+            (0.0, 0.0)
+        };
         self.helm.controls(ctx, env, dt);
         self.helm.step(env, dt);
         self.helm.listen(ctx);
@@ -210,7 +227,10 @@ impl Play for Rescue {
             }
             if s.cold < 20.0 && !s.warned {
                 s.warned = true;
-                warn(ctx, format!("{} is fading, {}.", s.name, where_is(me, h, s.pos)));
+                warn(
+                    ctx,
+                    format!("{} is fading, {}.", s.name, where_is(me, h, s.pos)),
+                );
             }
             if s.cold <= 0.0 {
                 s.state = Fate::Lost;
@@ -240,11 +260,21 @@ impl Play for Rescue {
                         "Seats full. Back to the lifeboat.".to_string()
                     } else {
                         match self.nearest() {
-                            Some(j) => format!("Next, {}, {}.", self.swimmers[j].name, where_is(me, h, self.swimmers[j].pos)),
-                            None => "That's everyone out of the water. Back to the lifeboat.".into(),
+                            Some(j) => format!(
+                                "Next, {}, {}.",
+                                self.swimmers[j].name,
+                                where_is(me, h, self.swimmers[j].pos)
+                            ),
+                            None => {
+                                "That's everyone out of the water. Back to the lifeboat.".into()
+                            }
                         }
                     };
-                    call(ctx, Say::Call, format!("{} is aboard. {next}", self.swimmers[i].name));
+                    call(
+                        ctx,
+                        Say::Call,
+                        format!("{} is aboard. {next}", self.swimmers[i].name),
+                    );
                 } else {
                     self.hauling = Some((i, t));
                 }
@@ -265,7 +295,14 @@ impl Play for Rescue {
                 s.state = Fate::Safe;
             }
             ctx.audio.play("sfx/hail", Bus::EFFECTS);
-            call(ctx, Say::Call, format!("The lifeboat takes {} off you.", crate::words::count(n as i64, "person", "people")));
+            call(
+                ctx,
+                Say::Call,
+                format!(
+                    "The lifeboat takes {} off you.",
+                    crate::words::count(n as i64, "person", "people")
+                ),
+            );
         }
         if self.count(Fate::Water) == 0 && self.aboard() == 0 {
             return Some(self.report());
@@ -285,7 +322,14 @@ impl Play for Rescue {
         let Some(i) = self.nearest() else { return };
         let s = &self.swimmers[i];
         if dist(me, s.pos) > 6.0 {
-            answer(ctx, format!("Nobody in reach. {}, {}.", s.name, where_is(me, self.helm.heading, s.pos)));
+            answer(
+                ctx,
+                format!(
+                    "Nobody in reach. {}, {}.",
+                    s.name,
+                    where_is(me, self.helm.heading, s.pos)
+                ),
+            );
         } else if self.helm.speed >= 2.6 {
             answer(ctx, "Too fast to haul. Throttle down.");
         } else {
@@ -312,10 +356,60 @@ impl Play for Rescue {
         let h = self.helm.heading;
         let mut s = self.helm.line();
         if let Some(i) = self.nearest() {
-            s.push_str(&format!(" {}, {}.", self.swimmers[i].name, where_is(me, h, self.swimmers[i].pos)));
+            s.push_str(&format!(
+                " {}, {}.",
+                self.swimmers[i].name,
+                where_is(me, h, self.swimmers[i].pos)
+            ));
         }
-        s.push_str(&format!(" The lifeboat, {}.", where_is(me, h, self.lifeboat)));
+        s.push_str(&format!(
+            " The lifeboat, {}.",
+            where_is(me, h, self.lifeboat)
+        ));
         s
+    }
+
+    fn advice(&self, _env: &Env) -> String {
+        let me = self.helm.pos;
+        if let Some((i, _)) = self.hauling {
+            return format!(
+                "Keep holding {{Act}} and stay slow: {} is coming aboard.",
+                self.swimmers[i].name
+            );
+        }
+        let full = self.aboard() >= self.seats;
+        let nearest = self.nearest();
+        if full || (nearest.is_none() && self.aboard() > 0) {
+            return helm::steer_to(&self.helm, self.lifeboat, "the lifeboat")
+                + &format!(
+                    " Come within {} and it takes them off you.",
+                    crate::words::metres(12.0)
+                );
+        }
+        let Some(i) = nearest else {
+            return "Everyone is out of the water.".into();
+        };
+        let s = &self.swimmers[i];
+        let d = dist(me, s.pos);
+        if d <= 6.0 {
+            if self.helm.speed >= 2.6 {
+                format!(
+                    "{} is alongside. Hold {{Down}} to slow to a crawl, then hold {{Act}}.",
+                    s.name
+                )
+            } else {
+                format!(
+                    "{} is alongside and you are slow enough. Hold {{Act}} to haul.",
+                    s.name
+                )
+            }
+        } else {
+            let mut out = helm::steer_to(&self.helm, s.pos, s.name);
+            if d < 25.0 {
+                out.push_str(" Throttle down with {Down} as you close, or you will run them down.");
+            }
+            out
+        }
     }
 
     fn sonar(&mut self, ctx: &mut Ctx<Saltwake>, _env: &mut Env) {
@@ -326,7 +420,13 @@ impl Play for Rescue {
             .iter()
             .filter(|s| s.state == Fate::Water)
             .map(|s| {
-                let state = if s.cold < 20.0 { "fading" } else if s.cold < s.cold_max * 0.5 { "cold" } else { "strong" };
+                let state = if s.cold < 20.0 {
+                    "fading"
+                } else if s.cold < s.cold_max * 0.5 {
+                    "cold"
+                } else {
+                    "strong"
+                };
                 format!("{}, {state}, {}", s.name, where_is(me, h, s.pos))
             })
             .collect();

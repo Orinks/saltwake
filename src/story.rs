@@ -24,7 +24,10 @@ pub enum Requirement {
     Seen(String),
     NotSeen(String),
     /// A quality compared with each listed bound.
-    Quality { name: String, checks: Vec<(Cmp, i64)> },
+    Quality {
+        name: String,
+        checks: Vec<(Cmp, i64)>,
+    },
     Always,
 }
 
@@ -241,12 +244,18 @@ const FILES: &[(&str, &str)] = &[
     ("bosses", include_str!("../data/story/bosses.json")),
     ("elites", include_str!("../data/story/elites.json")),
     ("wrecks", include_str!("../data/story/wrecks.json")),
-    ("homecomings", include_str!("../data/story/homecomings.json")),
+    (
+        "homecomings",
+        include_str!("../data/story/homecomings.json"),
+    ),
     ("victory", include_str!("../data/story/victory.json")),
     ("keepsakes", include_str!("../data/story/keepsakes.json")),
     ("jane", include_str!("../data/story/jane.json")),
     ("npc_odessa", include_str!("../data/story/npc_odessa.json")),
-    ("npc_mirabel", include_str!("../data/story/npc_mirabel.json")),
+    (
+        "npc_mirabel",
+        include_str!("../data/story/npc_mirabel.json"),
+    ),
     ("npc_brick", include_str!("../data/story/npc_brick.json")),
     ("npc_nereus", include_str!("../data/story/npc_nereus.json")),
     ("npc_cass", include_str!("../data/story/npc_cass.json")),

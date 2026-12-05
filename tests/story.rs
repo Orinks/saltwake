@@ -25,7 +25,12 @@ fn storylet_ids_are_unique_and_every_goto_lands() {
 #[test]
 fn every_warden_and_elite_has_a_storylet() {
     let hooks: BTreeSet<&str> = story().storylets.iter().map(|s| s.hook.as_str()).collect();
-    for b in [Boss::Regatta, Boss::PaleFerry, Boss::Leviathan, Boss::Undertow] {
+    for b in [
+        Boss::Regatta,
+        Boss::PaleFerry,
+        Boss::Leviathan,
+        Boss::Undertow,
+    ] {
         assert!(hooks.contains(format!("boss_{}", b.id()).as_str()), "{b:?}");
     }
     for e in [
@@ -38,9 +43,20 @@ fn every_warden_and_elite_has_a_storylet() {
         Elite::Waterspout,
         Elite::FogRegatta,
     ] {
-        assert!(hooks.contains(format!("elite_{}", e.id()).as_str()), "{e:?}");
+        assert!(
+            hooks.contains(format!("elite_{}", e.id()).as_str()),
+            "{e:?}"
+        );
     }
-    for h in ["embark", "beacon", "wreck", "homecoming", "victory", "quay_arrival", "sea_event"] {
+    for h in [
+        "embark",
+        "beacon",
+        "wreck",
+        "homecoming",
+        "victory",
+        "quay_arrival",
+        "sea_event",
+    ] {
         assert!(hooks.contains(h), "{h}");
     }
 }
@@ -60,7 +76,11 @@ fn every_almanac_page_can_be_found() {
         }
     }
     for p in &c.pages {
-        assert!(p.loose || granted.contains(&p.id), "page {} can never be found", p.id);
+        assert!(
+            p.loose || granted.contains(&p.id),
+            "page {} can never be found",
+            p.id
+        );
     }
 }
 
@@ -81,7 +101,11 @@ fn elite_tidings_name_real_elites() {
     .collect();
     for b in &content().boons {
         if let Some(u) = &b.unlock {
-            assert!(elites.contains(u.as_str()), "{} unlocks from unknown {u}", b.id);
+            assert!(
+                elites.contains(u.as_str()),
+                "{} unlocks from unknown {u}",
+                b.id
+            );
         }
     }
 }

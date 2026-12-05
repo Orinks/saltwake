@@ -59,12 +59,42 @@ fn storylet_then_leg(ctx: &mut Ctx<Saltwake>, hook: &str) -> bool {
 }
 
 const GENERIC_EVENTS: [(&str, i64, i64, i64); 6] = [
-    ("A raft of flotsam knocks along the hull. You fish out the best of it.", 3, 0, 0),
-    ("A cooler bobs past, lid taped shut, contents miraculously dry.", 0, 1, 0),
-    ("Gulls escort you for a while, screaming opinions, taking nothing.", 0, 0, 0),
-    ("Something big passes underneath, unhurried. The water stays polite.", 0, 0, 0),
-    ("A snagged crab line fouls the prop before you cut it free.", 0, 0, -1),
-    ("An old marker buoy clangs its bell once as you pass, though there is no wind.", 0, 0, 0),
+    (
+        "A raft of flotsam knocks along the hull. You fish out the best of it.",
+        3,
+        0,
+        0,
+    ),
+    (
+        "A cooler bobs past, lid taped shut, contents miraculously dry.",
+        0,
+        1,
+        0,
+    ),
+    (
+        "Gulls escort you for a while, screaming opinions, taking nothing.",
+        0,
+        0,
+        0,
+    ),
+    (
+        "Something big passes underneath, unhurried. The water stays polite.",
+        0,
+        0,
+        0,
+    ),
+    (
+        "A snagged crab line fouls the prop before you cut it free.",
+        0,
+        0,
+        -1,
+    ),
+    (
+        "An old marker buoy clangs its bell once as you pass, though there is no wind.",
+        0,
+        0,
+        0,
+    ),
 ];
 
 impl Voyage {
@@ -177,7 +207,10 @@ impl Voyage {
                 p.add_stat("elites_beaten", 1);
                 if !p.elites.iter().any(|x| x == e.id()) {
                     p.elites.push(e.id().to_string());
-                    ctx.say_queued(format!("First time past {}. The quay will hear of it.", e.name()));
+                    ctx.say_queued(format!(
+                        "First time past {}. The quay will hear of it.",
+                        e.name()
+                    ));
                 }
                 let run = ctx.game.run.as_mut().expect("at sea");
                 run.renown_earned += 2;
@@ -235,7 +268,9 @@ impl Voyage {
 
     fn boss_done(&mut self, ctx: &mut Ctx<Saltwake>, b: Boss, r: &Report) {
         if !r.success {
-            ctx.say_queued("The reach holds. There is no shame in turning for home with what you carry.");
+            ctx.say_queued(
+                "The reach holds. There is no shame in turning for home with what you carry.",
+            );
             self.end_tide(ctx, Outcome::Homecoming);
             return;
         }
@@ -314,7 +349,11 @@ impl Voyage {
             self.begin_boss(ctx, b);
             return;
         }
-        self.menu.title = format!("Leg {} of {}. Choose a heading", run.row_index + 1, run.chart.len());
+        self.menu.title = format!(
+            "Leg {} of {}. Choose a heading",
+            run.row_index + 1,
+            run.chart.len()
+        );
         self.presented = Some((run.region_index, run.row_index));
         self.refresh(ctx, false);
         let title = format!("{}.", self.menu.title);
@@ -458,21 +497,28 @@ impl Menu for Voyage {
             Mode::RegionEnd => {
                 let next = data::region(&run.region_ids[run.region_index + 1]);
                 vec![
-                    MenuItem::new(format!("Press on into {}", next.name), |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                        let run = ctx.game.run.as_mut().expect("at sea");
-                        run.advance_region();
-                        let r = run.region();
-                        run.announced_region = Some(run.region_index);
-                        let line = format!("{}. {} {}", r.name, r.description, run.sea.describe());
-                        let vault = &mut ctx.vault;
-                        save_run(vault, ctx.game.run.as_ref().expect("at sea"));
-                        ctx.say(line);
-                        s.present(ctx);
-                    })
+                    MenuItem::new(
+                        format!("Press on into {}", next.name),
+                        |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                            let run = ctx.game.run.as_mut().expect("at sea");
+                            run.advance_region();
+                            let r = run.region();
+                            run.announced_region = Some(run.region_index);
+                            let line =
+                                format!("{}. {} {}", r.name, r.description, run.sea.describe());
+                            let vault = &mut ctx.vault;
+                            save_run(vault, ctx.game.run.as_ref().expect("at sea"));
+                            ctx.say(line);
+                            s.present(ctx);
+                        },
+                    )
                     .help("Deeper water, richer salvage, and the story waits out there."),
-                    MenuItem::new("Turn for home and bank it all", |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                        s.end_tide(ctx, Outcome::Homecoming)
-                    })
+                    MenuItem::new(
+                        "Turn for home and bank it all",
+                        |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                            s.end_tide(ctx, Outcome::Homecoming)
+                        },
+                    )
                     .help("Every point of salvage becomes a pearl. A wreck would only bank half."),
                 ]
             }
@@ -569,7 +615,9 @@ impl Menu for Beacon {
                     run.repair(4);
                     let h = run.hull;
                     s.patched = true;
-                    ctx.say(format!("Tar, canvas, and an hour of swearing. Hull at {h}."));
+                    ctx.say(format!(
+                        "Tar, canvas, and an hour of swearing. Hull at {h}."
+                    ));
                     s.refresh(ctx, false);
                 })
                 .help("Spend one supply to repair four hull."),
@@ -577,10 +625,13 @@ impl Menu for Beacon {
         }
         if !self.listened {
             items.push(
-                MenuItem::new("Listen to the water", |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                    s.listened = true;
-                    ctx.push(Tidings::new(false));
-                })
+                MenuItem::new(
+                    "Listen to the water",
+                    |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                        s.listened = true;
+                        ctx.push(Tidings::new(false));
+                    },
+                )
                 .help("The sea offers a Tiding: a gift for the rest of this tide."),
             );
         }
@@ -655,14 +706,17 @@ impl Menu for Tidings {
             .iter()
             .map(|b| {
                 let id = b.id.clone();
-                MenuItem::new(format!("{}, {}", b.name, b.rarity), move |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                    let run = ctx.game.run.as_mut().expect("at sea");
-                    run.take_boon(&id);
-                    let b = data::boon(&id).expect("offered");
-                    ctx.audio.play("sfx/big_success", Bus::UI);
-                    ctx.say(format!("{}. {}", b.name, b.description));
-                    s.close(ctx);
-                })
+                MenuItem::new(
+                    format!("{}, {}", b.name, b.rarity),
+                    move |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                        let run = ctx.game.run.as_mut().expect("at sea");
+                        run.take_boon(&id);
+                        let b = data::boon(&id).expect("offered");
+                        ctx.audio.play("sfx/big_success", Bus::UI);
+                        ctx.say(format!("{}. {}", b.name, b.description));
+                        s.close(ctx);
+                    },
+                )
                 .help(b.description.clone())
                 .select_sound(None)
             })
@@ -690,7 +744,9 @@ pub struct Hazard {
 impl Hazard {
     fn new() -> Self {
         Hazard {
-            menu: MenuCore::new("Rough water dead ahead, a squall chewing the swell to rags over a reef"),
+            menu: MenuCore::new(
+                "Rough water dead ahead, a squall chewing the swell to rags over a reef",
+            ),
         }
     }
 }
@@ -808,51 +864,60 @@ impl Menu for Trader {
         ))];
         for &item in &self.stock {
             items.push(
-                MenuItem::new(format!("{}, {} salvage", item.name(), item.price()), move |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                    let run = ctx.game.run.as_mut().expect("at sea");
-                    if run.bag.len() >= BAG_SIZE {
-                        ctx.play_ui(hearken::UiSound::Error);
-                        ctx.say("The stores are full.");
-                        return;
-                    }
-                    if run.salvage < item.price() {
-                        ctx.play_ui(hearken::UiSound::Error);
-                        ctx.say("Not enough salvage.");
-                        return;
-                    }
-                    run.salvage -= item.price();
-                    run.bag.push(item);
-                    let left = run.salvage;
-                    ctx.audio.play("sfx/coin", Bus::UI);
-                    ctx.say(format!("A {} stowed. {left} salvage left.", item.name()));
-                    s.refresh(ctx, true);
-                })
+                MenuItem::new(
+                    format!("{}, {} salvage", item.name(), item.price()),
+                    move |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                        let run = ctx.game.run.as_mut().expect("at sea");
+                        if run.bag.len() >= BAG_SIZE {
+                            ctx.play_ui(hearken::UiSound::Error);
+                            ctx.say("The stores are full.");
+                            return;
+                        }
+                        if run.salvage < item.price() {
+                            ctx.play_ui(hearken::UiSound::Error);
+                            ctx.say("Not enough salvage.");
+                            return;
+                        }
+                        run.salvage -= item.price();
+                        run.bag.push(item);
+                        let left = run.salvage;
+                        ctx.audio.play("sfx/coin", Bus::UI);
+                        ctx.say(format!("A {} stowed. {left} salvage left.", item.name()));
+                        s.refresh(ctx, true);
+                    },
+                )
                 .help(item.describe())
                 .select_sound(None),
             );
         }
         items.push(
-            MenuItem::new("Buy a supply crate, 5 salvage", |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                let run = ctx.game.run.as_mut().expect("at sea");
-                if run.salvage < 5 {
-                    ctx.play_ui(hearken::UiSound::Error);
-                    ctx.say("Not enough salvage.");
-                    return;
-                }
-                run.salvage -= 5;
-                run.supplies += 1;
-                let n = run.supplies;
-                ctx.audio.play("sfx/coin", Bus::UI);
-                ctx.say(format!("Supplies at {n}."));
-                s.refresh(ctx, true);
-            })
+            MenuItem::new(
+                "Buy a supply crate, 5 salvage",
+                |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                    let run = ctx.game.run.as_mut().expect("at sea");
+                    if run.salvage < 5 {
+                        ctx.play_ui(hearken::UiSound::Error);
+                        ctx.say("Not enough salvage.");
+                        return;
+                    }
+                    run.salvage -= 5;
+                    run.supplies += 1;
+                    let n = run.supplies;
+                    ctx.audio.play("sfx/coin", Bus::UI);
+                    ctx.say(format!("Supplies at {n}."));
+                    s.refresh(ctx, true);
+                },
+            )
             .select_sound(None)
             .help("Supplies patch the hull at beacons and pay for the long way round a reef."),
         );
-        items.push(MenuItem::new("Cast off", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-            leg_done(ctx);
-            ctx.pop_quiet();
-        }));
+        items.push(MenuItem::new(
+            "Cast off",
+            |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                leg_done(ctx);
+                ctx.pop_quiet();
+            },
+        ));
         items
     }
     fn on_escape(&mut self, ctx: &mut Ctx<Saltwake>) {
@@ -899,26 +964,32 @@ impl Menu for ChartStores {
                 continue;
             }
             items.push(
-                MenuItem::new(format!("Use a {}", item.name()), move |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-                    let run = ctx.game.run.as_mut().expect("at sea");
-                    run.take_item(item);
-                    let line = match item {
-                        Item::PatchKit => {
-                            run.repair(3);
-                            format!("Patched. Hull at {}.", run.hull)
-                        }
-                        _ => {
-                            run.grit = (run.grit + 3).min(run.grit_max);
-                            format!("Fed. Grit at {}.", run.grit)
-                        }
-                    };
-                    ctx.say(line);
-                    s.refresh(ctx, true);
-                })
+                MenuItem::new(
+                    format!("Use a {}", item.name()),
+                    move |s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                        let run = ctx.game.run.as_mut().expect("at sea");
+                        run.take_item(item);
+                        let line = match item {
+                            Item::PatchKit => {
+                                run.repair(3);
+                                format!("Patched. Hull at {}.", run.hull)
+                            }
+                            _ => {
+                                run.grit = (run.grit + 3).min(run.grit_max);
+                                format!("Fed. Grit at {}.", run.grit)
+                            }
+                        };
+                        ctx.say(line);
+                        s.refresh(ctx, true);
+                    },
+                )
                 .help(item.describe()),
             );
         }
-        items.push(MenuItem::new("Close", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.pop()));
+        items.push(MenuItem::new(
+            "Close",
+            |_s: &mut Self, ctx: &mut Ctx<Saltwake>| ctx.pop(),
+        ));
         items
     }
 }
@@ -1003,7 +1074,12 @@ impl Menu for TideEnd {
         if !self.settled {
             self.settled = true;
             self.settle(ctx);
-            let outcome = ctx.game.run.as_ref().and_then(|r| r.outcome).unwrap_or(Outcome::Homecoming);
+            let outcome = ctx
+                .game
+                .run
+                .as_ref()
+                .and_then(|r| r.outcome)
+                .unwrap_or(Outcome::Homecoming);
             let hook = match outcome {
                 Outcome::Wreck => "wreck",
                 Outcome::Victory => "victory",
@@ -1019,11 +1095,14 @@ impl Menu for TideEnd {
         self.speak(ctx);
     }
     fn build_items(&mut self, _ctx: &mut Ctx<Saltwake>) -> Vec<MenuItem<Self, Saltwake>> {
-        vec![MenuItem::new("Back to Greywater Quay", |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
-            ctx.game.run = None;
-            ctx.reset_to(crate::Title::new());
-            ctx.push(Quay::new());
-        })]
+        vec![MenuItem::new(
+            "Back to Greywater Quay",
+            |_s: &mut Self, ctx: &mut Ctx<Saltwake>| {
+                ctx.game.run = None;
+                ctx.reset_to(crate::Title::new());
+                ctx.push(Quay::new());
+            },
+        )]
     }
     fn on_escape(&mut self, ctx: &mut Ctx<Saltwake>) {
         ctx.say("Press Enter to go back to the quay.");
