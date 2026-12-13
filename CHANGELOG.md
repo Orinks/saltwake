@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.3.0-beta.1
+
+This is the first beta of the Hearken port. Keep your previous installation
+and saves in their own folder while you try it.
+
+### Practice and sound
+- Practice follows your controls when you read a lesson or start a contest.
+- The soundtrack player pauses the background music and resumes it when you leave.
+- Open Throttle has a lower lead and quieter arpeggios during races.
+- The creak before a collapse or a line break now comes in short bursts.
+
+### Story
+- The last crossing and the return to the quay now account for your boat,
+  the people you spoke to and whether you have made the crossing before.
+
 
 ### Added
 - Practice, on the quay menu: a short spoken lesson for each contest, then
@@ -18,7 +32,7 @@
 - The wreck dive help explains the decks, the keys that find things and a
   plan that works.
 
-## 0.3.0
+### The Hearken port
 
 Saltwake now runs on Hearken, in Rust, and every contest has been rebuilt
 as a real-time game with its own rules.
