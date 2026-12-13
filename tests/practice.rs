@@ -101,6 +101,8 @@ fn lesson_displays_and_explains_the_players_bindings() {
     ctx.bindings.set_chord(Control::Up, Chord::plain(Key::W));
     ctx.bindings
         .set_chord(Control::Repeat, Chord::plain(Key::Q));
+    ctx.bindings.set_chord(Control::Down, Chord::plain(Key::J));
+    ctx.bindings.set_chord(Control::Act, Chord::plain(Key::K));
     let mut lesson = Lesson::new(0);
     lesson.handle_input(ctx, &InputEvent::key(Key::Return));
     let lines = lesson.lines(ctx).join(" ");
@@ -112,6 +114,14 @@ fn lesson_displays_and_explains_the_players_bindings() {
         !lines.contains('{'),
         "lesson should expand control names: {lines}"
     );
+    lesson.handle_input(ctx, &InputEvent::key(Key::W));
+    assert!(lesson.lines(ctx)[1].starts_with("Page 1 of"));
+    lesson.handle_input(ctx, &InputEvent::key(Key::J));
+    assert_eq!(lesson.lines(ctx).join(" "), lines);
+    lesson.handle_input(ctx, &InputEvent::key(Key::Home));
+    lesson.handle_input(ctx, &InputEvent::key(Key::K));
+    assert_eq!(lesson.lines(ctx).join(" "), lines);
+    assert!(lesson.help(ctx).contains('W') && lesson.help(ctx).contains('J'));
     let help = lesson.help(ctx);
     assert!(
         help.contains('Q'),

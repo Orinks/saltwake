@@ -231,7 +231,8 @@ impl Lesson {
             _ => "Practice over.",
         };
         ctx.say(format!(
-            "{how} Enter tries again, Up reads the lesson from the start, Escape goes back to practice."
+            "{how} Enter tries again. {} restarts the lesson. Escape returns to the practice menu.",
+            crate::keys(ctx, "{Up}")
         ));
     }
 }
@@ -258,14 +259,26 @@ impl State<Saltwake> for Lesson {
     }
 
     fn handle_input(&mut self, ctx: &mut Ctx<Saltwake>, event: &InputEvent) {
-        if ctx.action_for(event) == Some(Control::Repeat) {
-            match self.mode {
-                Mode::Reading => self.read(ctx),
-                _ => crate::repeat_last(ctx),
+        // Enter, Home and Escape are reader commands. Resolve the player's
+        // contest controls too, including controller and keyboard remaps.
+        let key = match ctx.action_for(event) {
+            Some(Control::Repeat) => {
+                match self.mode {
+                    Mode::Reading => self.read(ctx),
+                    _ => crate::repeat_last(ctx),
+                }
+                return;
             }
-            return;
-        }
-        let Some(key) = event.pressed() else { return };
+            Some(Control::Up) => Key::Up,
+            Some(Control::Down) => Key::Down,
+            Some(Control::Left) => Key::Left,
+            Some(Control::Right) => Key::Right,
+            Some(Control::Act) => Key::Space,
+            _ => match event.pressed() {
+                Some(key @ (Key::Return | Key::Escape | Key::Home)) => key,
+                _ => return,
+            },
+        };
         match (self.mode, key) {
             (_, Key::Escape) => ctx.pop(),
             (Mode::Reading, Key::Return | Key::Space | Key::Down | Key::Right) => {
@@ -310,7 +323,7 @@ impl State<Saltwake> for Lesson {
     }
 
     fn help(&self, ctx: &Ctx<Saltwake>) -> String {
-        crate::keys(ctx, "Enter or Down reads the next page, and Enter on the last page goes to the water. Up goes back a page, {Repeat} repeats it, Escape goes back to practice.")
+        crate::keys(ctx, "Enter or {Down} reads the next page. Enter on the last page starts practice. {Up} goes back a page. {Repeat} repeats the page. Escape returns to the practice menu.")
     }
 }
 
