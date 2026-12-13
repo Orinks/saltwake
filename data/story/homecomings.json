@@ -69,7 +69,7 @@
       "arc": "main",
       "where": "homecoming",
       "priority": 55,
-      "requires": [{"q": "jane_raised", "eq": 1}],
+      "requires": [{"q": "jane_raised", "eq": 1}, {"q": "vessel_lantern_jane", "eq": 0}],
       "title": "Home, past her mooring.",
       "pages": [
         "Coming through the harbor mouth you pass her where she lies: the Lantern Jane, fast at her old mooring, white paint new, brass bright, riding the evening swell with the settled patience of a boat that has stopped listening for a recall. Every homecoming threads past her now, and every skipper on the quay, you have noticed, alters course a half-point to pass her close, the way you'd touch a doorframe on the way in.",

@@ -328,3 +328,36 @@ impl State<Saltwake> for StoryletScreen {
         }
     }
 }
+
+#[cfg(test)]
+mod finale_tests {
+
+    #[test]
+    fn finale_choices_complete_the_rescue_in_quiet_play() {
+        use super::StoryletScreen;
+        use crate::story::story;
+        use crate::{Saltwake, World};
+        use hearken::{Headless, Key};
+
+        for choice in 0..2 {
+            let mut h = Headless::<Saltwake>::new(
+                World::default(),
+                StoryletScreen::new(story().get("victory_finale").unwrap()),
+            );
+            h.frame(1.0 / 30.0);
+            for _ in 0..3 {
+                h.press(Key::Return);
+                h.frame(1.0 / 30.0);
+            }
+            assert_eq!(h.phase(), Some("choices"));
+            if choice == 1 {
+                h.press(Key::Down);
+            }
+            h.press(Key::Return);
+            h.frame(1.0 / 30.0);
+            assert_eq!(h.app.ctx.game.profile.quality("liss_saved"), 1);
+            assert_eq!(h.app.ctx.game.profile.quality("debt_balanced"), 1);
+            assert_eq!(h.app.ctx.game.profile.quality("offered_yourself"), choice);
+        }
+    }
+}

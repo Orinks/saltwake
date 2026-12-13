@@ -7,8 +7,8 @@
       "priority": 100,
       "title": "The thirty-second soul.",
       "pages": [
-        "The Undertow does not fall. Nothing falls. That was never what this crossing was for. You hold the Jane through the worst the memory of a storm can do, and at the end of it the great gathered shape of the sea simply, finally, stops, the way a clenched hand stops being a fist, and the lantern light at its heart comes down through the clear water like a diver who has finished her work.",
-        "She is eleven years old. She is nineteen years patient. She stands on the water as if it were a dock, holding her lantern, looking up at the wheelhouse with an expression you remember now in full, because it is the last thing you saw before the dark: total, unbudging confidence that you would come.",
+        "The Undertow does not fall. Nothing falls. That was never what this crossing was for. You hold your boat through the worst the memory of a storm can do, and at the end of it the great gathered shape of the sea simply, finally, stops, the way a clenched hand stops being a fist, and the lantern light at its heart comes down through the clear water like a diver who has finished her work.",
+        "She is eleven years old. She is nineteen years patient. She stands on the water as if it were a dock, holding her lantern, looking up at you with an expression you remember now in full, because it is the last thing you saw before the dark: total, unbudging confidence that you would come.",
         "'You took forever,' says Liss, lamp keeper's girl, the thirty-first soul of the Lantern Jane's last run, and holds up her arms to be lifted aboard, exactly as if no time has passed, because for her, held in the sea's unfinished sentence, none has."
       ],
       "effects": {"add": {"affinity_liss": 2}},
@@ -17,9 +17,9 @@
           "label": "Lift her aboard and turn for home.",
           "effects": {"set": {"liss_saved": 1, "debt_balanced": 1}, "renown": 10},
           "response": [
-            "She weighs nothing and everything. The moment her boots touch the Jane's deck, the Glass Squall lets out nineteen years of held breath in one long exhalation that flattens the sea to silver from horizon to horizon, and through the new stillness you hear the Undertow's voice one last time, no number in it, no instruction. Just, distantly, like a ledger closing: PAID IN FULL. THANK YOU, CAPTAIN.",
-            "Liss inspects the boat all the way home and finds it acceptable. You give her the Keeper's message at the harbor mouth, where the lamp burns down at last to meet her, and what happens on the lighthouse stair when an old man meets the daughter the sea kept young belongs to them, not to this page.",
-            "You make the Jane fast at her old mooring. The tide goes out. The tide comes home. And you, Tideborn, captain, keeper of a balanced book, are free, which the old hands say is the only honest reason to go to sea: because you may."
+            "She weighs nothing and everything. The moment her boots touch your deck, the Glass Squall lets out nineteen years of held breath in one long exhalation that flattens the sea to silver from horizon to horizon, and through the new stillness you hear the Undertow's voice one last time, no number in it, no instruction. Just, distantly, like a ledger closing: PAID IN FULL. THANK YOU, CAPTAIN.",
+            "Liss inspects the boat all the way home and finds it acceptable. At the harbor mouth, the lamp burns down at last to meet her, and what happens on the lighthouse stair when an old man meets the daughter the sea kept young belongs to them, not to this page.",
+            "You make your boat fast at the quay. The tide goes out. The tide comes home. And you, Tideborn, captain, keeper of a balanced book, are free, which the old hands say is the only honest reason to go to sea: because you may."
           ]
         },
         {
