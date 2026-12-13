@@ -90,3 +90,31 @@ fn what_now_answers_in_every_contest() {
         );
     }
 }
+
+#[test]
+fn lesson_displays_and_explains_the_players_bindings() {
+    use hearken::{Chord, InputEvent, State};
+    use saltwake::{practice::Lesson, Control};
+
+    let mut h = Headless::<Saltwake>::new(World::default(), Practice::new());
+    let ctx = &mut h.app.ctx;
+    ctx.bindings.set_chord(Control::Up, Chord::plain(Key::W));
+    ctx.bindings
+        .set_chord(Control::Repeat, Chord::plain(Key::Q));
+    let mut lesson = Lesson::new(0);
+    lesson.handle_input(ctx, &InputEvent::key(Key::Return));
+    let lines = lesson.lines(ctx).join(" ");
+    assert!(
+        lines.contains('W'),
+        "lesson should show the bound key: {lines}"
+    );
+    assert!(
+        !lines.contains('{'),
+        "lesson should expand control names: {lines}"
+    );
+    let help = lesson.help(ctx);
+    assert!(
+        help.contains('Q'),
+        "help should name the repeat binding: {help}"
+    );
+}

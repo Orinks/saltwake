@@ -296,11 +296,11 @@ impl State<Saltwake> for Lesson {
         }
     }
 
-    fn lines(&self, _ctx: &Ctx<Saltwake>) -> Vec<String> {
+    fn lines(&self, ctx: &Ctx<Saltwake>) -> Vec<String> {
         let mut out = vec![format!("{} lesson", LESSONS[self.lesson].1)];
         if self.mode == Mode::Reading {
             out.push(format!("Page {} of {}", self.page + 1, self.pages().len()));
-            out.push(self.pages()[self.page].to_string());
+            out.push(crate::keys(ctx, self.pages()[self.page]));
         }
         out
     }
@@ -309,8 +309,8 @@ impl State<Saltwake> for Lesson {
         Some(hearken::Presence::new("Practising at the quay").detail(LESSONS[self.lesson].1))
     }
 
-    fn help(&self, _ctx: &Ctx<Saltwake>) -> String {
-        "Enter or Down reads the next page, and Enter on the last page goes to the water. Up goes back a page, R repeats it, Escape goes back to practice.".into()
+    fn help(&self, ctx: &Ctx<Saltwake>) -> String {
+        crate::keys(ctx, "Enter or Down reads the next page, and Enter on the last page goes to the water. Up goes back a page, {Repeat} repeats it, Escape goes back to practice.")
     }
 }
 
