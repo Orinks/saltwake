@@ -128,3 +128,22 @@ fn lesson_displays_and_explains_the_players_bindings() {
         "help should name the repeat binding: {help}"
     );
 }
+
+#[test]
+fn asking_for_advice_before_launch_explains_when_it_works() {
+    use saltwake::practice::Lesson;
+    let mut h = Headless::<Saltwake>::new(World::default(), Lesson::new(0));
+    h.frame(0.0);
+    h.press(Key::H);
+    assert!(last_line(&h).contains("next page"));
+    for _ in 0..4 {
+        h.press(Key::Return);
+    }
+    h.press(Key::H);
+    let line = last_line(&h);
+    assert!(
+        line.contains("to the start") && line.contains("gives advice"),
+        "{line}"
+    );
+    assert_eq!(h.app.top_name(), "lesson");
+}

@@ -18,11 +18,11 @@ const LESSONS: [(Kind, &str, &str, &[&str]); 7] = [
         "Boat race",
         "Steering, throttle and the clock face. Start here.",
         &[
-            "A boat race is laps around a course of marks. The next mark rings a loud bell, and the one after it rings softer. Steer so the loud bell sits in front of you, and pass close to the mark to round it.",
+            "Follow the bells around the course. The louder bell marks your next turn. The softer one marks the turn after that. Steer toward the louder bell and pass close to it.",
             "Hold {Up} to open the throttle and {Down} to close it. Hold {Left} or {Right} to turn. When you let go, the rudder straightens by itself. The engine's pitch tells you your speed.",
             "{Compass} says your heading and where the next mark is, as a clock face. 12 o'clock is dead ahead, 3 o'clock is to your right, and 9 o'clock is to your left. Turn until the mark is at 12, then open up.",
-            "Rivals are engines on the water. Touching one costs hull, and a hard ram costs more. {Act} burns one grit for a burst of speed, so save it for straight runs. {Status} says your lap and your place.",
-            "Whenever you are unsure, press {Advice}. It says which way to turn and what to do next, in every contest. This race is on calm water, and coming last costs nothing. Enter goes to the start line.",
+            "The other engines belong to your rivals. A collision damages your hull. The harder you hit, the more damage you take. {Act} burns one grit for a burst of speed, so save it for straight runs. {Status} says your lap and your place.",
+            "Press Enter to go to the start line. Once the race starts, {Advice} tells you which way to turn. It gives advice in every contest. You practise on calm water and lose nothing if you finish last.",
         ],
     ),
     (
@@ -267,6 +267,18 @@ impl State<Saltwake> for Lesson {
                     Mode::Reading => self.read(ctx),
                     _ => crate::repeat_last(ctx),
                 }
+                return;
+            }
+            Some(Control::Advice) if self.mode == Mode::Reading => {
+                let instruction = if self.page + 1 == self.pages().len() {
+                    "Enter takes you to the start."
+                } else {
+                    "Enter reads the next page."
+                };
+                ctx.say(format!(
+                    "{instruction} Once you start, {} gives advice.",
+                    ctx.control_name(Control::Advice)
+                ));
                 return;
             }
             Some(Control::Up) => Key::Up,
