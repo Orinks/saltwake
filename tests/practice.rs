@@ -90,3 +90,60 @@ fn what_now_answers_in_every_contest() {
         );
     }
 }
+
+#[test]
+fn lesson_displays_and_explains_the_players_bindings() {
+    use hearken::{Chord, InputEvent, State};
+    use saltwake::{practice::Lesson, Control};
+
+    let mut h = Headless::<Saltwake>::new(World::default(), Practice::new());
+    let ctx = &mut h.app.ctx;
+    ctx.bindings.set_chord(Control::Up, Chord::plain(Key::W));
+    ctx.bindings
+        .set_chord(Control::Repeat, Chord::plain(Key::Q));
+    ctx.bindings.set_chord(Control::Down, Chord::plain(Key::J));
+    ctx.bindings.set_chord(Control::Act, Chord::plain(Key::K));
+    let mut lesson = Lesson::new(0);
+    lesson.handle_input(ctx, &InputEvent::key(Key::Return));
+    let lines = lesson.lines(ctx).join(" ");
+    assert!(
+        lines.contains('W'),
+        "lesson should show the bound key: {lines}"
+    );
+    assert!(
+        !lines.contains('{'),
+        "lesson should expand control names: {lines}"
+    );
+    lesson.handle_input(ctx, &InputEvent::key(Key::W));
+    assert!(lesson.lines(ctx)[1].starts_with("Page 1 of"));
+    lesson.handle_input(ctx, &InputEvent::key(Key::J));
+    assert_eq!(lesson.lines(ctx).join(" "), lines);
+    lesson.handle_input(ctx, &InputEvent::key(Key::Home));
+    lesson.handle_input(ctx, &InputEvent::key(Key::K));
+    assert_eq!(lesson.lines(ctx).join(" "), lines);
+    assert!(lesson.help(ctx).contains('W') && lesson.help(ctx).contains('J'));
+    let help = lesson.help(ctx);
+    assert!(
+        help.contains('Q'),
+        "help should name the repeat binding: {help}"
+    );
+}
+
+#[test]
+fn asking_for_advice_before_launch_explains_when_it_works() {
+    use saltwake::practice::Lesson;
+    let mut h = Headless::<Saltwake>::new(World::default(), Lesson::new(0));
+    h.frame(0.0);
+    h.press(Key::H);
+    assert!(last_line(&h).contains("next page"));
+    for _ in 0..4 {
+        h.press(Key::Return);
+    }
+    h.press(Key::H);
+    let line = last_line(&h);
+    assert!(
+        line.contains("to the start") && line.contains("gives advice"),
+        "{line}"
+    );
+    assert_eq!(h.app.top_name(), "lesson");
+}

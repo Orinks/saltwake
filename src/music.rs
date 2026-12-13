@@ -8,7 +8,6 @@ use crate::Saltwake;
 
 pub struct Jukebox {
     key: String,
-    sound: Sound,
     bed_key: String,
     bed: Sound,
 }
@@ -17,7 +16,6 @@ impl Default for Jukebox {
     fn default() -> Self {
         Jukebox {
             key: String::new(),
-            sound: Sound::NONE,
             bed_key: String::new(),
             bed: Sound::NONE,
         }
@@ -34,19 +32,8 @@ impl std::fmt::Debug for Jukebox {
 /// Asking for the track already playing does nothing; an empty key fades
 /// the music out.
 pub fn play(ctx: &mut Ctx<Saltwake>, key: &str) {
-    let j = &mut ctx.game.jukebox;
-    if j.key == key {
-        return;
-    }
-    let old = std::mem::replace(&mut j.sound, Sound::NONE);
-    j.key = key.to_string();
-    ctx.audio.stop(old, 1200);
-    let sound = if key.is_empty() {
-        Sound::NONE
-    } else {
-        ctx.audio.start_loop(key, None, Bus::MUSIC)
-    };
-    ctx.game.jukebox.sound = sound;
+    ctx.game.jukebox.key = key.to_string();
+    ctx.audio.play_music((!key.is_empty()).then_some(key), true);
 }
 
 /// The ambience bed under everything, such as `amb/sea`; empty for none.
@@ -64,4 +51,32 @@ pub fn bed(ctx: &mut Ctx<Saltwake>, key: &str) {
         ctx.audio.start_loop(key, None, Bus::AMBIENCE)
     };
     ctx.game.jukebox.bed = sound;
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Saltwake, Title, World};
+    use hearken::audio::{Audio, MemoryClips, RecordingBackend};
+    use hearken::soundtrack::SoundtrackScreen;
+    use hearken::{Headless, Key};
+
+    #[test]
+    fn soundtrack_holds_and_resumes_background_music() {
+        let mut h = Headless::<Saltwake>::new(World::default(), Title::new());
+        let (backend, _) = RecordingBackend::new();
+        let clips = MemoryClips::default().with("music/saltwake_theme", b"music".as_slice());
+        h.app
+            .ctx
+            .install_audio(Audio::new(Box::new(backend), Box::new(clips)));
+        super::play(&mut h.app.ctx, "music/saltwake_theme");
+        h.frame(1.0 / 30.0);
+        let music = h.app.ctx.audio.music_sound().expect("theme in music slot");
+        h.app.ctx.push(SoundtrackScreen::<Saltwake>::new());
+        h.frame(1.0 / 30.0);
+        assert!(h.app.ctx.audio.is_paused(music));
+        h.press(Key::Escape);
+        h.frame(1.0 / 30.0);
+        assert!(!h.app.ctx.audio.is_paused(music));
+        assert_eq!(h.app.ctx.audio.music_sound(), Some(music));
+    }
 }

@@ -108,8 +108,8 @@
       "voices": {
         "pad": {"level": 0.35, "detune": 0.3},
         "bass": {"level": 0.65, "pattern": "drive"},
-        "arp": {"level": 0.55, "rate": 4, "rest": 0.08},
-        "melody": {"level": 0.45, "density": 0.6},
+        "arp": {"level": 0.30, "rate": 4, "rest": 0.08, "octave": 0},
+        "melody": {"level": 0.39, "density": 0.6, "octave": 0},
         "perc": {"level": 0.35, "style": "drive"}
       }
     },

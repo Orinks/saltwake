@@ -109,3 +109,33 @@ fn elite_tidings_name_real_elites() {
         }
     }
 }
+
+#[test]
+fn late_story_matches_the_vessel_and_completed_rescue() {
+    use saltwake::rng::Rng;
+    use saltwake::story::{all_hold, Qualities};
+    use std::collections::BTreeMap;
+
+    let s = story();
+    let mut q = Qualities::default();
+    q.set("jane_raised", 1);
+    let home = s.get("homecoming_jane_home").unwrap();
+    assert!(all_hold(&home.requires, &q, &BTreeMap::new()));
+    q.set("vessel_lantern_jane", 1);
+    assert!(!all_hold(&home.requires, &q, &BTreeMap::new()));
+
+    q.set("vessel_lantern_jane", 0);
+    q.set("liss_saved", 1);
+    let mut seen = BTreeMap::new();
+    seen.insert("boss_undertow_first".to_string(), 1);
+    seen.insert("boss_ferry_first".to_string(), 1);
+    let mut rng = Rng::new(1);
+    assert_eq!(
+        s.pick("boss_the_undertow", &q, &seen, &mut rng).unwrap().id,
+        "boss_undertow_postgame"
+    );
+    assert_eq!(
+        s.pick("boss_ferry_ghost", &q, &seen, &mut rng).unwrap().id,
+        "boss_ferry_postgame"
+    );
+}

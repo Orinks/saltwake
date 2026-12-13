@@ -1035,7 +1035,7 @@ impl TideEnd {
         p.add_stat("salvage_lifetime", run.salvage as i64);
         let opening = match outcome {
             Outcome::Wreck => "The sea takes the boat and, out of habit, spits you back. You wake on the shingle below Greywater Quay, again, with the Undertow's cold receipt in your chest.",
-            Outcome::Victory => "You came back from the Glass Squall. Nobody does that. You did.",
+            Outcome::Victory => "You came back from the Glass Squall.",
             Outcome::Exhausted => "You limp home on fumes and stubbornness.",
             Outcome::Homecoming => "You ride the tide home with the catch lashed down and the light failing kindly.",
         };

@@ -93,6 +93,18 @@
       ]
     },
     {
+      "id": "boss_undertow_postgame",
+      "arc": "main",
+      "where": "boss_the_undertow",
+      "priority": 20,
+      "once": false,
+      "requires": [{"q": "liss_saved", "eq": 1}],
+      "title": "The old crossing.",
+      "pages": [
+        "The drowned town lies below the clear water, and the Undertow gathers again between you and the lights. Liss is home now; this crossing is yours to make. Keep clear of its heart and follow the lights through."
+      ]
+    },
+    {
       "id": "boss_regatta_postgame",
       "arc": "main",
       "where": "boss_regatta_champion",
@@ -111,10 +123,10 @@
       "priority": 20,
       "once": false,
       "requires": [{"q": "liss_saved", "eq": 1}],
-      "title": "The crossing, unhaunted.",
+      "title": "The old route.",
       "pages": [
-        "The Chop still brews its bad nights, and tonight is one, but the route through it is only weather now: no grey hull off your beam, no windows lit from nowhere, no wake standing wrong across the sea. The Pale Ferry has made her last crossing and gone wherever finished stories go, and the water she used to sail is just hard water, which is enough for anyone.",
-        "Still, at the worst of it, threading the same line she used to run, you would swear the waves come at you in her old rhythm, easier than the night deserves, as if the route itself remembered being held, and held. Some habits outlive even their ghosts. Through, captain. The way was always through."
+        "The Chop still brews its bad nights, and tonight is one. A grey hull appears off your beam, windows lit, bell sounding through the rain: the Pale Ferry, or an echo of her last crossing. She holds the old route through the storm.",
+        "At the worst of it, her bell marks the turns through the rain. Keep close, captain. The way through still needs following."
       ]
     },
     {

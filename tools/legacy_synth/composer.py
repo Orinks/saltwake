@@ -178,7 +178,7 @@ def render_track(spec: dict) -> np.ndarray:
                 if rng.random() < arp.get("rest", 0.12):
                     continue
                 deg = order[s % len(order)]
-                freq = midi_to_freq(degree_to_midi(root, mode, deg, octave=1))
+                freq = midi_to_freq(degree_to_midi(root, mode, deg, octave=arp.get("octave", 1)))
                 w = _tone(freq, note_n, "sine")
                 env = _decay_env(note_n, half_life_s=step_s * 0.9)
                 start = int(round((b * bar_s + s * step_s) * SR))
@@ -205,7 +205,7 @@ def render_track(spec: dict) -> np.ndarray:
             harmony = chord_for(min(b, bars - 1))
             snapped = min((h + 7 for h in harmony), key=lambda d: abs(d - degree)) \
                 if rng.random() < 0.4 else degree
-            freq = midi_to_freq(degree_to_midi(root, mode, snapped, octave=1))
+            freq = midi_to_freq(degree_to_midi(root, mode, snapped, octave=melody.get("octave", 1)))
             note_n = int(grid_s * length * 1.1 * SR)
             w = _tone(freq, note_n, "soft", vibrato=2.5)
             env = _sustain_env(note_n, attack_s=0.02, release_s=grid_s * 0.5)

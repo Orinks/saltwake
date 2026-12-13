@@ -174,6 +174,29 @@ def original():
 
 # --- sounds the Hearken version added, built from the same parts ---------------
 
+def strained_wood():
+    """A loaded joint slips in short bursts, exciting the same timber each time."""
+    rng = np.random.default_rng(627)
+    n = int(SR * 1.4)
+    out = np.zeros(n)
+    for begin, duration, rate, strength in ((0.025, .31, 13, .72), (.40, .49, 30, 1), (1.01, .23, 12, .49)):
+        at = begin
+        while at < begin + duration:
+            phase = (at - begin) / duration
+            level = strength * math.sin(math.pi * phase) ** .55 * rng.uniform(.55, 1)
+            start = int(at * SR)
+            t = seconds(int(.11 * SR))
+            grain = np.zeros_like(t)
+            for freq, gain, ring in ((157, .92, .013), (336, .59, .009), (765, .36, .006), (1430, .18, .004), (2280, .09, .004)):
+                pitch = freq * rng.uniform(.91, 1.08) * (1 - .09 * phase)
+                grain += gain * np.sin(2 * math.pi * pitch * t) * np.exp(-t / ring)
+            grain += np.convolve(rng.normal(0, .64, len(t)), np.ones(9) / 9, "same") * np.exp(-t / .018)
+            grain += rng.normal(0, .32, len(t)) * np.exp(-t / .004)
+            out[start:start + len(t)] += grain * level
+            at += rng.uniform(.50, 1.50) / (rate * (.6 + .75 * math.sin(phase * math.pi)))
+    return (out * (.68 / np.max(np.abs(out)))).astype(np.float32)
+
+
 def added():
     s = {}
     # A channel buoy's bell: rung on a loop where each mark is.
@@ -219,10 +242,7 @@ def added():
     hiss = noise(n, 61, 5000) * swell(n, 0.9, 1.0, -math.pi / 2) * 0.35
     s["sfx/eel"] = fade(mix([hiss, sweep(180, 120, 900, 0.25, "triangle")]), 30, 150)
     s["sfx/bite_eel"] = mix([tone(120, 180, 0.7, "square"), noise(int(SR * 0.2), 62, 3000) * decay(int(SR * 0.2), 0.04) * 0.6])
-    n = int(SR * 1.4)
-    t = seconds(n)
-    creak = np.sin(2 * math.pi * (60 + 25 * np.sin(2 * math.pi * 1.3 * t)) * t) * swell(n, 1.4, 1.0, -math.pi / 2)
-    s["sfx/creak"] = fade(creak.astype(np.float32) * 0.45, 40, 200)
+    s["sfx/creak"] = strained_wood()
     s["sfx/collapse"] = fade(mix([noise(int(SR * 1.5), 63, 200) * decay(int(SR * 1.5), 0.4) * 0.8,
                                   tone(55, 700, 0.6, "square")]), 2, 300)
     # Fishing.

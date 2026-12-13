@@ -18,11 +18,11 @@ const LESSONS: [(Kind, &str, &str, &[&str]); 7] = [
         "Boat race",
         "Steering, throttle and the clock face. Start here.",
         &[
-            "A boat race is laps around a course of marks. The next mark rings a loud bell, and the one after it rings softer. Steer so the loud bell sits in front of you, and pass close to the mark to round it.",
+            "Follow the bells around the course. The louder bell marks your next turn. The softer one marks the turn after that. Steer toward the louder bell and pass close to it.",
             "Hold {Up} to open the throttle and {Down} to close it. Hold {Left} or {Right} to turn. When you let go, the rudder straightens by itself. The engine's pitch tells you your speed.",
             "{Compass} says your heading and where the next mark is, as a clock face. 12 o'clock is dead ahead, 3 o'clock is to your right, and 9 o'clock is to your left. Turn until the mark is at 12, then open up.",
-            "Rivals are engines on the water. Touching one costs hull, and a hard ram costs more. {Act} burns one grit for a burst of speed, so save it for straight runs. {Status} says your lap and your place.",
-            "Whenever you are unsure, press {Advice}. It says which way to turn and what to do next, in every contest. This race is on calm water, and coming last costs nothing. Enter goes to the start line.",
+            "The other engines belong to your rivals. A collision damages your hull. The harder you hit, the more damage you take. {Act} burns one grit for a burst of speed, so save it for straight runs. {Status} says your lap and your place.",
+            "Press Enter to go to the start line. Once the race starts, {Advice} tells you which way to turn. It gives advice in every contest. You practise on calm water and lose nothing if you finish last.",
         ],
     ),
     (
@@ -231,7 +231,8 @@ impl Lesson {
             _ => "Practice over.",
         };
         ctx.say(format!(
-            "{how} Enter tries again, Up reads the lesson from the start, Escape goes back to practice."
+            "{how} Enter tries again. {} restarts the lesson. Escape returns to the practice menu.",
+            crate::keys(ctx, "{Up}")
         ));
     }
 }
@@ -258,14 +259,38 @@ impl State<Saltwake> for Lesson {
     }
 
     fn handle_input(&mut self, ctx: &mut Ctx<Saltwake>, event: &InputEvent) {
-        if ctx.action_for(event) == Some(Control::Repeat) {
-            match self.mode {
-                Mode::Reading => self.read(ctx),
-                _ => crate::repeat_last(ctx),
+        // Enter, Home and Escape are reader commands. Resolve the player's
+        // contest controls too, including controller and keyboard remaps.
+        let key = match ctx.action_for(event) {
+            Some(Control::Repeat) => {
+                match self.mode {
+                    Mode::Reading => self.read(ctx),
+                    _ => crate::repeat_last(ctx),
+                }
+                return;
             }
-            return;
-        }
-        let Some(key) = event.pressed() else { return };
+            Some(Control::Advice) if self.mode == Mode::Reading => {
+                let instruction = if self.page + 1 == self.pages().len() {
+                    "Enter takes you to the start."
+                } else {
+                    "Enter reads the next page."
+                };
+                ctx.say(format!(
+                    "{instruction} Once you start, {} gives advice.",
+                    ctx.control_name(Control::Advice)
+                ));
+                return;
+            }
+            Some(Control::Up) => Key::Up,
+            Some(Control::Down) => Key::Down,
+            Some(Control::Left) => Key::Left,
+            Some(Control::Right) => Key::Right,
+            Some(Control::Act) => Key::Space,
+            _ => match event.pressed() {
+                Some(key @ (Key::Return | Key::Escape | Key::Home)) => key,
+                _ => return,
+            },
+        };
         match (self.mode, key) {
             (_, Key::Escape) => ctx.pop(),
             (Mode::Reading, Key::Return | Key::Space | Key::Down | Key::Right) => {
@@ -296,11 +321,11 @@ impl State<Saltwake> for Lesson {
         }
     }
 
-    fn lines(&self, _ctx: &Ctx<Saltwake>) -> Vec<String> {
+    fn lines(&self, ctx: &Ctx<Saltwake>) -> Vec<String> {
         let mut out = vec![format!("{} lesson", LESSONS[self.lesson].1)];
         if self.mode == Mode::Reading {
             out.push(format!("Page {} of {}", self.page + 1, self.pages().len()));
-            out.push(self.pages()[self.page].to_string());
+            out.push(crate::keys(ctx, self.pages()[self.page]));
         }
         out
     }
@@ -309,8 +334,8 @@ impl State<Saltwake> for Lesson {
         Some(hearken::Presence::new("Practising at the quay").detail(LESSONS[self.lesson].1))
     }
 
-    fn help(&self, _ctx: &Ctx<Saltwake>) -> String {
-        "Enter or Down reads the next page, and Enter on the last page goes to the water. Up goes back a page, R repeats it, Escape goes back to practice.".into()
+    fn help(&self, ctx: &Ctx<Saltwake>) -> String {
+        crate::keys(ctx, "Enter or {Down} reads the next page. Enter on the last page starts practice. {Up} goes back a page. {Repeat} repeats the page. Escape returns to the practice menu.")
     }
 }
 
