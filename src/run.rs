@@ -430,6 +430,9 @@ pub struct Run {
     pub outcome: Option<Outcome>,
     /// The region whose name has been spoken, so it is said once.
     pub announced_region: Option<usize>,
+    /// The warden is beaten and the player is choosing whether to continue.
+    #[serde(default)]
+    pub region_complete: bool,
 }
 
 impl Run {
@@ -473,6 +476,7 @@ impl Run {
             wrecked: false,
             outcome: None,
             announced_region: None,
+            region_complete: false,
         };
         run.enter_region();
         run
@@ -508,6 +512,7 @@ impl Run {
             return false;
         }
         self.region_index += 1;
+        self.region_complete = false;
         self.enter_region();
         true
     }

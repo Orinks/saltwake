@@ -73,11 +73,11 @@ impl StoryletScreen {
                 "Enter to continue."
             });
         } else {
-            self.to_choices(ctx, true);
+            self.show_choices(ctx, true);
         }
     }
 
-    fn to_choices(&mut self, ctx: &mut Ctx<Saltwake>, queued: bool) {
+    fn show_choices(&mut self, ctx: &mut Ctx<Saltwake>, queued: bool) {
         let q = ctx.game.profile.context(ctx.game.run.as_ref());
         let seen = &ctx.game.profile.seen;
         self.choices = self
@@ -183,11 +183,7 @@ pub fn apply(ctx: &mut Ctx<Saltwake>, e: &crate::story::Effects) -> Vec<String> 
 
 /// Plays the best storylet for `hook`, if one is eligible. `then` runs when
 /// it closes; without it the screen beneath comes back quietly.
-pub fn maybe_play(
-    ctx: &mut Ctx<Saltwake>,
-    hook: &str,
-    then: Option<Box<dyn FnMut(&mut Ctx<Saltwake>)>>,
-) -> bool {
+pub fn maybe_play(ctx: &mut Ctx<Saltwake>, hook: &str, then: Option<Then>) -> bool {
     let q = ctx.game.profile.context(ctx.game.run.as_ref());
     let w = &mut ctx.game;
     let rng = match w.run.as_mut() {
@@ -237,7 +233,7 @@ impl State<Saltwake> for StoryletScreen {
                         if self.page < pages.len() {
                             ctx.say(pages[self.page].clone());
                         } else {
-                            self.to_choices(ctx, false);
+                            self.show_choices(ctx, false);
                         }
                     }
                     Key::Up => {
@@ -249,7 +245,7 @@ impl State<Saltwake> for StoryletScreen {
                             ctx.say(p.clone());
                         }
                     }
-                    Key::Escape => self.to_choices(ctx, false),
+                    Key::Escape => self.show_choices(ctx, false),
                     _ => {}
                 }
             }

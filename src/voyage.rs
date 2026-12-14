@@ -298,6 +298,8 @@ impl Voyage {
 
     fn region_end(&mut self, ctx: &mut Ctx<Saltwake>) {
         self.mode = Mode::RegionEnd;
+        ctx.game.run.as_mut().expect("at sea").region_complete = true;
+        ctx.game.save(&mut ctx.vault);
         let run = ctx.game.run.as_ref().expect("at sea");
         self.menu.title = format!(
             "The reach is yours. Salvage aboard: {}. Hull {} of {}",
@@ -392,6 +394,13 @@ impl Menu for Voyage {
             ctx.reset_to(Quay::new());
             return;
         };
+        if run.region_complete && run.has_next_region() {
+            let track = data::region_track(&run.region().id);
+            music::play(ctx, track);
+            music::bed(ctx, "amb/sea");
+            self.region_end(ctx);
+            return;
+        }
         let mut parts = Vec::new();
         if run.announced_region != Some(run.region_index) {
             run.announced_region = Some(run.region_index);

@@ -109,3 +109,55 @@ fn careless_tides_always_come_to_an_end() {
         }
     }
 }
+
+#[test]
+fn completed_reach_survives_save_and_continue() {
+    use saltwake::{Profile, Run, Voyage};
+    let mut run = Run::new(
+        &Profile::default(),
+        vec!["shallows".into(), "chop".into()],
+        Rng::new(5),
+    );
+    run.row_index = run.chart.len() - 1;
+    run.region_complete = true;
+    run.salvage = 42;
+    let world = World {
+        run: Some(run),
+        ..World::default()
+    };
+    let mut h = Headless::<Saltwake>::new(world, Voyage::new());
+    frames(&mut h, 2);
+    assert_eq!(h.app.top_name(), "voyage");
+    h.press(Key::Escape);
+    h.press(Key::Down);
+    h.press(Key::Down);
+    h.press(Key::Down);
+    h.press(Key::Return);
+    frames(&mut h, 2);
+    assert_eq!(h.app.top_name(), "title");
+    h.press(Key::Return);
+    frames(&mut h, 2);
+    assert_eq!(
+        h.app.top_name(),
+        "voyage",
+        "continuing must not restart the warden"
+    );
+    let run = h.app.ctx.game.run.as_ref().unwrap();
+    assert!(run.region_complete);
+    assert_eq!(run.salvage, 42);
+    h.press(Key::Return);
+    frames(&mut h, 2);
+    let run = h.app.ctx.game.run.as_ref().unwrap();
+    assert_eq!(run.region_index, 1);
+    assert!(!run.region_complete);
+}
+
+#[test]
+fn older_saved_tide_defaults_to_an_unfinished_reach() {
+    use saltwake::{Profile, Run};
+    let run = Run::new(&Profile::default(), vec!["shallows".into()], Rng::new(7));
+    let mut saved = serde_json::to_value(run).unwrap();
+    saved.as_object_mut().unwrap().remove("region_complete");
+    let restored: Run = serde_json::from_value(saved).unwrap();
+    assert!(!restored.region_complete);
+}

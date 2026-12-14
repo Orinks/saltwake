@@ -99,9 +99,11 @@ pub struct Entry {
     pub open: Option<Open>,
 }
 
+type Build<T> = Box<dyn Fn(&Ctx<Saltwake>) -> T>;
+
 pub enum Open {
     Read(String, Vec<String>),
-    List(Box<dyn Fn(&Ctx<Saltwake>) -> Listing>),
+    List(Build<Listing>),
     Say(String),
 }
 
@@ -135,7 +137,7 @@ impl Entry {
 /// shows.
 pub struct Listing {
     menu: MenuCore<Self, Saltwake>,
-    build: Box<dyn Fn(&Ctx<Saltwake>) -> Vec<Entry>>,
+    build: Build<Vec<Entry>>,
     intro: String,
 }
 
