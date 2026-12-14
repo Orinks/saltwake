@@ -244,7 +244,7 @@ fn play_storm(b: &mut Bot) {
         let line = b.ask(Key::C);
         let p = places(&line);
         // The compass names the goal first, then a swell coming.
-        let goal = p.get(0).copied();
+        let goal = p.first().copied();
         match line
             .split("Swell coming ")
             .nth(1)

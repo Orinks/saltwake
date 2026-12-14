@@ -107,11 +107,11 @@ impl Deck {
         dist[idx(from)] = 0;
         let mut queue = std::collections::VecDeque::from([from]);
         while let Some(c) = queue.pop_front() {
-            for d in 0..4 {
+            for (d, &(dx, dy, _)) in DIRS.iter().enumerate() {
                 if !self.can(c, d) {
                     continue;
                 }
-                let n = (c.0 + DIRS[d].0, c.1 + DIRS[d].1);
+                let n = (c.0 + dx, c.1 + dy);
                 if dist[idx(n)] >= 0 || (avoid_tight && self.tight[idx(n)]) {
                     continue;
                 }

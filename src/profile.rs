@@ -159,11 +159,7 @@ impl Profile {
     }
 
     pub fn vessel_id(&self) -> &str {
-        if self
-            .unlocked_vessels
-            .iter()
-            .any(|v| *v == self.active_vessel)
-        {
+        if self.unlocked_vessels.contains(&self.active_vessel) {
             &self.active_vessel
         } else {
             "skiff"
@@ -262,7 +258,7 @@ impl Profile {
     }
 
     /// Applies storylet effects, and returns what the player should hear.
-    pub fn apply(&mut self, e: &Effects, mut run: Option<&mut Run>, rng: &mut Rng) -> Vec<String> {
+    pub fn apply(&mut self, e: &Effects, run: Option<&mut Run>, rng: &mut Rng) -> Vec<String> {
         let mut out = Vec::new();
         for (k, v) in &e.set {
             self.set_quality(k, *v);
@@ -337,7 +333,7 @@ impl Profile {
             self.set_quality(&format!("region_{id}"), 1);
             out.push("New waters are open to you.".into());
         }
-        if let Some(run) = run.as_deref_mut() {
+        if let Some(run) = run {
             if let Some(n) = e.salvage {
                 run.salvage = (run.salvage + n as i32).max(0);
                 out.push(format!(

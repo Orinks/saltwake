@@ -121,8 +121,10 @@ fn completed_reach_survives_save_and_continue() {
     run.row_index = run.chart.len() - 1;
     run.region_complete = true;
     run.salvage = 42;
-    let mut world = World::default();
-    world.run = Some(run);
+    let world = World {
+        run: Some(run),
+        ..World::default()
+    };
     let mut h = Headless::<Saltwake>::new(world, Voyage::new());
     frames(&mut h, 2);
     assert_eq!(h.app.top_name(), "voyage");
