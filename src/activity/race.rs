@@ -273,7 +273,9 @@ impl Race {
             self.bump_in = 1.5;
             ctx.audio.play_at("sfx/bump", at(me), Bus::EFFECTS);
             let name = r.name;
-            if hard {
+            // The crowded starting line still separates boats, but does not
+            // damage the player before there is time to get under way.
+            if hard && self.clock >= 3.0 {
                 let dealt = env.hit(ctx, 1.0);
                 warn(ctx, format!("Rammed {name}. {dealt} hull."));
             } else {

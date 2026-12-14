@@ -147,3 +147,16 @@ fn asking_for_advice_before_launch_explains_when_it_works() {
     );
     assert_eq!(h.app.top_name(), "lesson");
 }
+
+#[test]
+fn starting_rivals_do_not_damage_a_stationary_boat() {
+    for seed in 1..=32 {
+        let mut h = start(Contest::Plain(Kind::Race), "skiff", seed);
+        // The helper advances four seconds, including the 2.1-second countdown.
+        // Advance to just before three seconds of racing, without player input.
+        frames(&mut h, 30);
+        h.press(Key::T);
+        let status = last_line(&h);
+        assert!(status.contains("Hull 10 of 10"), "seed {seed}: {status}");
+    }
+}
