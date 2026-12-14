@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Save after beating a warden and choosing a reward. When you return, you
+  can sail on or head home without facing that warden again.
+- Boats can still bump at the starting line. A collision in the first three
+  seconds of a race leaves your hull intact.
+
 ## 0.3.0-beta.1
 
 This is the first beta of the Hearken port. Keep your previous installation
