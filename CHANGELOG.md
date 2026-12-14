@@ -2,81 +2,49 @@
 
 ## Unreleased
 
-- Save after beating a warden and choosing a reward. When you return, you
-  can sail on or head home without facing that warden again.
-- Boats can still bump at the starting line. A collision in the first three
-  seconds of a race leaves your hull intact.
-
 ## 0.3.0-beta.1
 
-This is the first beta of the Hearken port. Keep your previous installation
-and saves in their own folder while you try it.
+This is the first beta of Saltwake on Hearken. Extract it to a new folder and keep your old installation and saves. Every contest now runs in real time.
 
-### Practice and sound
-- Practice follows your controls when you read a lesson or start a contest.
-- The soundtrack player pauses the background music and resumes it when you leave.
-- Open Throttle has a lower lead and quieter arpeggios during races.
-- The creak before a collapse or a line break now comes in short bursts.
+### Getting started
 
-### Story
-- The last crossing and the return to the quay now account for your boat,
-  the people you spoke to and whether you have made the crossing before.
+- Choose Practice on the quay for a spoken lesson and a try on calm water. You can practice without risking your current tide.
+- Press H during a contest for advice. Before the start, it repeats the lesson.
+- Instructions use your own controls. Press F1 to read the manual, including the guide to exploring a wreck.
+- Distances start in feet. You can switch to metres and adjust reaction time, centre rudder and distance calls in Settings.
 
+### On the water
 
-### Added
-- Practice, on the quay menu: a short spoken lesson for each contest, then
-  a try on calm water with nothing won or lost. Start with the boat race.
-- H in any contest says what to do next: which way to turn and how far,
-  when to slow, brace or jump, how long to load a cast, or which way to swim
-  in a wreck, weighed against your breath.
-- Distances are said in feet. Settings, Distances in, switches back to metres.
-- Discord status: friends see Playing Saltwake and what you are doing.
-  Settings, Discord status, turns it off.
+- Race over two or three laps. Draft behind rivals, use boosts and watch the wind.
+- Boats can bump at the start without damaging your hull for the first three seconds.
+- Steer a jet ski through gates and jump wakes for points. Missing a gate costs time.
+- Dive through two or three decks of a wreck. Find air pockets, caches and a strongbox while keeping clear of eels.
+- Meet swells bow first, brace to halve the damage and steer through reef channels.
+- Aim your cast, choose its power and keep tension on the line when a fish strikes.
+- Rescue swimmers before they get too cold. Make room for more by taking them to the lifeboat.
+- Reach drifting salvage crates before they sink.
 
-### Changed
-- Saves are plain files again; releases no longer seal them. Sounds and
-  music still ship packed in sounds.pak.
-- The wreck dive help explains the decks, the keys that find things and a
-  plan that works.
+### Voyages and story
 
-### The Hearken port
+- Each vessel handles differently and has a trait of its own. Gear and Tidings affect play, including the brass compass that names each leg.
+- Visit traders on the chart and use stores during a contest.
+- Each reach has two elite opponents. Meet them to hear their stories and beat them to unlock Tidings for later voyages.
+- The four wardens bring a three-lap regatta, a ghost ferry, a leviathan and the Undertow.
+- Save after choosing a warden’s reward. When you return, you can sail on or head home without repeating the fight.
+- The last crossing and your return to the quay reflect your boat, the people you met and your earlier victories.
 
-Saltwake now runs on Hearken, in Rust, and every contest has been rebuilt
-as a real-time game with its own rules.
+### Sound and display
 
-### Added
-- Positioned sound in every contest: the listener sits on your boat, facing
-  your heading, so a bell at 2 o'clock is heard at 2 o'clock.
-- Boat races against rivals you hear and can bump, over two or three laps,
-  with drafting, boosts and wind.
-- Jet ski slaloms with gates, wakes to jump for trick points, and penalties
-  for missed gates.
-- Wreck dives through two or three decks of compartments, swum by the
-  compass, with breath, air pockets, eels, caches and a strongbox.
-- Storm crossings where swells must be met bow first and bracing halves a
-  hit, plus reef channels.
-- Fishing with aim, cast power, a strike window and a tension fight.
-- Rescues with seats, cold timers and a lifeboat to unload at.
-- Salvage runs after sinking crates.
-- Eight elites, two in each reach, each a contest with a rule changed and
-  a first-meeting storylet. Beating one unlocks its Tiding for later tides.
-- The four wardens as full fights: a three-lap regatta, a ghost ferry to
-  follow, a leviathan to shelter from, and the Undertow.
-- Traders on the chart, and stores you can use in the middle of a contest.
-- A top-down view of every contest.
-- Settings for reaction time, centre rudder and distance calls.
-- Spoken instructions name your own key bindings.
+- Sounds follow your heading. A bell off the starboard bow stays there until you turn or pass it.
+- Each contest has a top-down view.
+- The soundtrack player pauses the background music while you listen. Open Throttle has a quieter lead and arpeggios during races.
+- Short creaks warn of a collapse or a line about to break.
+- Discord can show friends what you’re doing in Saltwake. Turn it off under Discord status in Settings.
 
-### Changed
-- Every vessel handles differently and has one trait that contests use.
-- Every Tiding and piece of gear now does something specific in play. The
-  brass compass names the leg beyond each heading.
-- The original sound effects and soundtrack are rendered to files and play
-  through Hearken.
-- The manual is `help.md`, read in game with F1.
+### Files
 
-### Removed
-- The Python version, its installer and its build tools.
+- The Hearken build replaces the Python game and its installer. Saves are plain files in the saves folder beside the game.
+- The original effects and music now play through Hearken from a single sound pack.
 
 ## 0.2.2 — 2026-08-11
 
