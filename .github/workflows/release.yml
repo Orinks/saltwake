@@ -67,17 +67,31 @@ jobs:
           name: saltwake-${{ matrix.os }}
           path: dist/*
 
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: saltwake-*
+          path: player-files
+          merge-multiple: true
+
       - name: Release notes
-        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
-          # The CHANGELOG section for this version, without its heading.
           version="${GITHUB_REF_NAME#v}"
           awk -v h="## $version" '$0 == h {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md
 
-      - name: Attach to the GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish the three platform builds together
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          name: Saltwake ${{ github.ref_name }}
+          files: player-files/*
+          fail_on_unmatched_files: true
           body_path: notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') && 'true' || 'false' }}
