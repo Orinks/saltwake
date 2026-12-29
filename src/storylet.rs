@@ -25,6 +25,7 @@ pub struct StoryletScreen {
     cursor: usize,
     lines: Vec<String>,
     line: usize,
+    pending_goto: Option<&'static Storylet>,
     then: Option<Then>,
 }
 
@@ -38,6 +39,7 @@ impl StoryletScreen {
             cursor: 0,
             lines: Vec::new(),
             line: 0,
+            pending_goto: None,
             then: None,
         }
     }
@@ -47,37 +49,68 @@ impl StoryletScreen {
         let s = self.storylet;
         ctx.game.profile.mark_seen(&s.id);
         let msgs = apply(ctx, &s.effects);
-        let mut header = if s.title.is_empty() {
-            "A moment on the water.".to_string()
-        } else {
-            s.title.clone()
-        };
-        if !s.speaker.is_empty() {
-            header = format!("{}. {header}", s.speaker);
-        }
-        if queued {
-            ctx.say_queued(header);
-        } else {
-            ctx.say(header);
-        }
-        for m in msgs {
-            ctx.say_queued(m);
-        }
         self.page = 0;
         self.mode = Mode::Pages;
         if let Some(first) = s.pages.first() {
-            ctx.say_queued(first.clone());
-            ctx.say_queued(if s.pages.len() > 1 || !s.choices.is_empty() {
-                "Enter for more."
+            if crate::voice::play(ctx, first) {
+                for m in msgs {
+                    ctx.say_queued(m);
+                }
             } else {
-                "Enter to continue."
-            });
+                let mut header = if s.title.is_empty() {
+                    "A moment on the water.".to_string()
+                } else {
+                    s.title.clone()
+                };
+                if !s.speaker.is_empty() {
+                    header = format!("{}. {header}", s.speaker);
+                }
+                if queued {
+                    ctx.say_queued(header);
+                } else {
+                    ctx.say(header);
+                }
+                for m in msgs {
+                    ctx.say_queued(m);
+                }
+                ctx.say_queued(first.clone());
+                ctx.say_queued(if s.pages.len() > 1 || !s.choices.is_empty() {
+                    "Enter for more."
+                } else {
+                    "Enter to continue."
+                });
+            }
         } else {
+            let mut header = if s.title.is_empty() {
+                "A moment on the water.".to_string()
+            } else {
+                s.title.clone()
+            };
+            if !s.speaker.is_empty() {
+                header = format!("{}. {header}", s.speaker);
+            }
+            if queued {
+                ctx.say_queued(header);
+            } else {
+                ctx.say(header);
+            }
+            for m in msgs {
+                ctx.say_queued(m);
+            }
             self.show_choices(ctx, true);
         }
     }
 
+    fn speak_page(&self, ctx: &mut Ctx<Saltwake>) {
+        if let Some(p) = self.storylet.pages.get(self.page) {
+            if !crate::voice::play(ctx, p) {
+                ctx.say(p.clone());
+            }
+        }
+    }
+
     fn show_choices(&mut self, ctx: &mut Ctx<Saltwake>, queued: bool) {
+        crate::voice::stop(ctx);
         let q = ctx.game.profile.context(ctx.game.run.as_ref());
         let seen = &ctx.game.profile.seen;
         self.choices = self
@@ -118,45 +151,47 @@ impl StoryletScreen {
         ctx.play_ui(UiSound::Select);
         let msgs = apply(ctx, &choice.effects);
         let next = choice.goto.as_deref().and_then(|id| story().get(id));
-        if let Some(next) = next {
-            let mut first = true;
-            for line in &choice.response {
-                if first {
-                    ctx.say(line.clone());
-                    first = false;
-                } else {
-                    ctx.say_queued(line.clone());
-                }
-            }
-            for m in msgs {
-                ctx.say_queued(m);
-            }
-            self.storylet = next;
-            self.begin(ctx, !first);
-            return;
-        }
         let mut lines: Vec<String> = choice.response.clone();
         lines.extend(msgs);
         if lines.is_empty() {
-            self.close(ctx);
+            if let Some(next) = next {
+                self.storylet = next;
+                self.begin(ctx, false);
+            } else {
+                self.close(ctx);
+            }
             return;
         }
+        self.pending_goto = next;
         self.mode = Mode::Response;
         self.lines = lines;
         self.line = 0;
         self.speak_line(ctx);
     }
 
-    fn speak_line(&mut self, ctx: &mut Ctx<Saltwake>) {
-        ctx.say(self.lines[self.line].clone());
-        ctx.say_queued(if self.line + 1 < self.lines.len() {
-            "Enter for more."
+    fn finish_response(&mut self, ctx: &mut Ctx<Saltwake>) {
+        if let Some(next) = self.pending_goto.take() {
+            self.storylet = next;
+            self.begin(ctx, false);
         } else {
-            "Enter to continue."
-        });
+            self.close(ctx);
+        }
+    }
+
+    fn speak_line(&mut self, ctx: &mut Ctx<Saltwake>) {
+        let line = &self.lines[self.line];
+        if !crate::voice::play(ctx, line) {
+            ctx.say(line.clone());
+            ctx.say_queued(if self.line + 1 < self.lines.len() {
+                "Enter for more."
+            } else {
+                "Enter to continue."
+            });
+        }
     }
 
     fn close(&mut self, ctx: &mut Ctx<Saltwake>) {
+        crate::voice::stop(ctx);
         crate::announce_achievements(ctx);
         let vault = &mut ctx.vault;
         ctx.game.profile.save(vault);
@@ -208,6 +243,10 @@ impl State<Saltwake> for StoryletScreen {
         self.begin(ctx, true);
     }
 
+    fn exit(&mut self, ctx: &mut Ctx<Saltwake>) {
+        crate::voice::stop(ctx);
+    }
+
     fn phase(&self) -> Option<&'static str> {
         Some(match self.mode {
             Mode::Pages => "pages",
@@ -218,6 +257,9 @@ impl State<Saltwake> for StoryletScreen {
 
     fn handle_input(&mut self, ctx: &mut Ctx<Saltwake>, event: &InputEvent) {
         if ctx.action_for(event) == Some(Control::Repeat) {
+            if matches!(self.mode, Mode::Pages | Mode::Response) && crate::voice::repeat(ctx) {
+                return;
+            }
             crate::repeat_last(ctx);
             return;
         }
@@ -231,7 +273,7 @@ impl State<Saltwake> for StoryletScreen {
                     Key::Return | Key::Space | Key::Down => {
                         self.page += 1;
                         if self.page < pages.len() {
-                            ctx.say(pages[self.page].clone());
+                            self.speak_page(ctx);
                         } else {
                             self.show_choices(ctx, false);
                         }
@@ -241,9 +283,7 @@ impl State<Saltwake> for StoryletScreen {
                             .page
                             .saturating_sub(1)
                             .min(pages.len().saturating_sub(1));
-                        if let Some(p) = pages.get(self.page) {
-                            ctx.say(p.clone());
-                        }
+                        self.speak_page(ctx);
                     }
                     Key::Escape => self.show_choices(ctx, false),
                     _ => {}
@@ -284,14 +324,14 @@ impl State<Saltwake> for StoryletScreen {
                     if self.line < self.lines.len() {
                         self.speak_line(ctx);
                     } else {
-                        self.close(ctx);
+                        self.finish_response(ctx);
                     }
                 }
                 Key::Up => {
                     self.line = self.line.saturating_sub(1);
                     self.speak_line(ctx);
                 }
-                Key::Escape => self.close(ctx),
+                Key::Escape => self.finish_response(ctx),
                 _ => {}
             },
         }

@@ -19,6 +19,7 @@ pub mod run;
 pub mod story;
 mod storylet;
 mod title;
+pub mod voice;
 mod voyage;
 pub mod words;
 
@@ -46,6 +47,7 @@ pub struct World {
     pub profile: Profile,
     pub run: Option<Run>,
     pub jukebox: music::Jukebox,
+    pub voice: voice::Speaker,
     /// For story picks at the quay, where no tide's dice are rolling.
     pub rng: rng::Rng,
     /// What the last contest came to, for the chart to take.
