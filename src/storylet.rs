@@ -26,6 +26,8 @@ pub struct StoryletScreen {
     lines: Vec<String>,
     line: usize,
     pending_goto: Option<&'static Storylet>,
+    pending_msgs: Vec<String>,
+    pending_hint: Option<&'static str>,
     then: Option<Then>,
 }
 
@@ -40,7 +42,16 @@ impl StoryletScreen {
             lines: Vec::new(),
             line: 0,
             pending_goto: None,
+            pending_msgs: Vec::new(),
+            pending_hint: None,
             then: None,
+        }
+    }
+
+    fn flush_pending_msgs(&mut self, ctx: &mut Ctx<Saltwake>) {
+        self.pending_hint = None;
+        for m in self.pending_msgs.drain(..) {
+            ctx.say_queued(m);
         }
     }
 
@@ -51,11 +62,17 @@ impl StoryletScreen {
         let msgs = apply(ctx, &s.effects);
         self.page = 0;
         self.mode = Mode::Pages;
+        self.pending_msgs.clear();
+        self.pending_hint = None;
         if let Some(first) = s.pages.first() {
+            let hint = if s.pages.len() > 1 || !s.choices.is_empty() {
+                "Enter for more."
+            } else {
+                "Enter to continue."
+            };
             if crate::voice::play(ctx, first) {
-                for m in msgs {
-                    ctx.say_queued(m);
-                }
+                self.pending_msgs = msgs;
+                self.pending_hint = Some(hint);
             } else {
                 let mut header = if s.title.is_empty() {
                     "A moment on the water.".to_string()
@@ -74,11 +91,7 @@ impl StoryletScreen {
                     ctx.say_queued(m);
                 }
                 ctx.say_queued(first.clone());
-                ctx.say_queued(if s.pages.len() > 1 || !s.choices.is_empty() {
-                    "Enter for more."
-                } else {
-                    "Enter to continue."
-                });
+                ctx.say_queued(hint);
             }
         } else {
             let mut header = if s.title.is_empty() {
@@ -101,7 +114,8 @@ impl StoryletScreen {
         }
     }
 
-    fn speak_page(&self, ctx: &mut Ctx<Saltwake>) {
+    fn speak_page(&mut self, ctx: &mut Ctx<Saltwake>) {
+        self.flush_pending_msgs(ctx);
         if let Some(p) = self.storylet.pages.get(self.page) {
             if !crate::voice::play(ctx, p) {
                 ctx.say(p.clone());
@@ -111,6 +125,7 @@ impl StoryletScreen {
 
     fn show_choices(&mut self, ctx: &mut Ctx<Saltwake>, queued: bool) {
         crate::voice::stop(ctx);
+        self.flush_pending_msgs(ctx);
         let q = ctx.game.profile.context(ctx.game.run.as_ref());
         let seen = &ctx.game.profile.seen;
         self.choices = self
@@ -179,19 +194,24 @@ impl StoryletScreen {
     }
 
     fn speak_line(&mut self, ctx: &mut Ctx<Saltwake>) {
+        self.pending_hint = None;
         let line = &self.lines[self.line];
-        if !crate::voice::play(ctx, line) {
+        let hint = if self.line + 1 < self.lines.len() || self.pending_goto.is_some() {
+            "Enter for more."
+        } else {
+            "Enter to continue."
+        };
+        if crate::voice::play(ctx, line) {
+            self.pending_hint = Some(hint);
+        } else {
             ctx.say(line.clone());
-            ctx.say_queued(if self.line + 1 < self.lines.len() {
-                "Enter for more."
-            } else {
-                "Enter to continue."
-            });
+            ctx.say_queued(hint);
         }
     }
 
     fn close(&mut self, ctx: &mut Ctx<Saltwake>) {
         crate::voice::stop(ctx);
+        self.flush_pending_msgs(ctx);
         crate::announce_achievements(ctx);
         let vault = &mut ctx.vault;
         ctx.game.profile.save(vault);
@@ -245,6 +265,21 @@ impl State<Saltwake> for StoryletScreen {
 
     fn exit(&mut self, ctx: &mut Ctx<Saltwake>) {
         crate::voice::stop(ctx);
+        self.pending_hint = None;
+    }
+
+    fn update(&mut self, ctx: &mut Ctx<Saltwake>, _dt: f64) {
+        if (self.pending_msgs.is_empty() && self.pending_hint.is_none())
+            || crate::voice::is_playing(ctx)
+        {
+            return;
+        }
+        for m in self.pending_msgs.drain(..) {
+            ctx.say_queued(m);
+        }
+        if let Some(hint) = self.pending_hint.take() {
+            ctx.say_queued(hint);
+        }
     }
 
     fn phase(&self) -> Option<&'static str> {
