@@ -292,10 +292,11 @@ impl State<Saltwake> for StoryletScreen {
 
     fn handle_input(&mut self, ctx: &mut Ctx<Saltwake>, event: &InputEvent) {
         if ctx.action_for(event) == Some(Control::Repeat) {
-            if matches!(self.mode, Mode::Pages | Mode::Response) && crate::voice::repeat(ctx) {
-                return;
+            match self.mode {
+                Mode::Pages => self.speak_page(ctx),
+                Mode::Response => self.speak_line(ctx),
+                Mode::Choices => crate::repeat_last(ctx),
             }
-            crate::repeat_last(ctx);
             return;
         }
         let Some(key) = event.pressed() else {
@@ -430,5 +431,35 @@ mod finale_tests {
             assert_eq!(h.app.ctx.game.profile.quality("debt_balanced"), 1);
             assert_eq!(h.app.ctx.game.profile.quality("offered_yourself"), choice);
         }
+    }
+
+    #[test]
+    fn repeat_rereads_unvoiced_response_instead_of_enter_prompt() {
+        use super::StoryletScreen;
+        use crate::story::story;
+        use crate::{Saltwake, World};
+        use hearken::{Headless, Key};
+
+        let st = story().get("arrival_01").unwrap();
+        let mut h = Headless::<Saltwake>::new(World::default(), StoryletScreen::new(st));
+        h.app.ctx.settings.game.voiced_story = false;
+        h.frame(1.0 / 30.0);
+        h.press(Key::Escape);
+        h.frame(1.0 / 30.0);
+        assert_eq!(h.phase(), Some("choices"));
+        h.press(Key::Down);
+        h.press(Key::Return);
+        h.frame(1.0 / 30.0);
+        assert_eq!(h.phase(), Some("response"));
+
+        let before = h.spoken().len();
+        h.press(Key::R);
+        h.frame(1.0 / 30.0);
+        let repeated = &h.spoken()[before..];
+        let expected = &st.choices[1].response[0];
+        assert!(
+            repeated.iter().any(|s| s == expected),
+            "expected repeat to speak response line, got {repeated:?}"
+        );
     }
 }
