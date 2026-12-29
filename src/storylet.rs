@@ -48,11 +48,13 @@ impl StoryletScreen {
         }
     }
 
-    fn flush_pending_msgs(&mut self, ctx: &mut Ctx<Saltwake>) {
+    fn flush_pending_msgs(&mut self, ctx: &mut Ctx<Saltwake>) -> bool {
         self.pending_hint = None;
+        let had = !self.pending_msgs.is_empty();
         for m in self.pending_msgs.drain(..) {
             ctx.say_queued(m);
         }
+        had
     }
 
     /// Marks the storylet seen, applies its effects and speaks its opening.
@@ -115,17 +117,21 @@ impl StoryletScreen {
     }
 
     fn speak_page(&mut self, ctx: &mut Ctx<Saltwake>) {
-        self.flush_pending_msgs(ctx);
+        let flushed = self.flush_pending_msgs(ctx);
         if let Some(p) = self.storylet.pages.get(self.page) {
             if !crate::voice::play(ctx, p) {
-                ctx.say(p.clone());
+                if flushed {
+                    ctx.say_queued(p.clone());
+                } else {
+                    ctx.say(p.clone());
+                }
             }
         }
     }
 
     fn show_choices(&mut self, ctx: &mut Ctx<Saltwake>, queued: bool) {
         crate::voice::stop(ctx);
-        self.flush_pending_msgs(ctx);
+        let flushed = self.flush_pending_msgs(ctx);
         let q = ctx.game.profile.context(ctx.game.run.as_ref());
         let seen = &ctx.game.profile.seen;
         self.choices = self
@@ -143,7 +149,7 @@ impl StoryletScreen {
         self.mode = Mode::Choices;
         self.cursor = 0;
         let first = self.choice_line(0);
-        if queued {
+        if queued || flushed {
             ctx.say_queued("What do you do?");
         } else {
             ctx.say("What do you do?");
