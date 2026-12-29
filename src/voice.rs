@@ -59,7 +59,15 @@ impl Default for Speaker {
 
 /// Whether recorded narration and character voices should play right now.
 pub fn enabled(ctx: &Ctx<Saltwake>) -> bool {
-    ctx.settings.game.voiced_story && ctx.volume_percent(Bus::VOICE) > 0
+    ctx.settings.game.voiced_story
+        && ctx.volume_percent(Bus::MASTER) > 0
+        && ctx.volume_percent(Bus::VOICE) > 0
+}
+
+/// Whether a recorded voice clip is currently playing.
+pub fn is_playing(ctx: &Ctx<Saltwake>) -> bool {
+    let cur = ctx.game.voice.current;
+    cur != Sound::NONE && ctx.audio.is_playing(cur)
 }
 
 /// Stops any voice clip currently playing.
@@ -201,6 +209,11 @@ mod tests {
         assert!(rec.calls()[before..]
             .iter()
             .any(|c| matches!(c, Call::Play { key: k, .. } if k == key)));
+
+        // Zero master volume causes play() to return false (screen-reader fallback).
+        h.app.ctx.settings.audio.set_volume(Bus::MASTER, 0);
+        assert!(!play(&mut h.app.ctx, sample));
+        h.app.ctx.settings.audio.set_volume(Bus::MASTER, 100);
 
         // Turning voiced_story off causes play() to return false (screen-reader fallback).
         h.app.ctx.settings.game.voiced_story = false;
