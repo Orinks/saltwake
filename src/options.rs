@@ -19,6 +19,9 @@ pub struct Options {
     pub distance_calls: bool,
     /// Say distances in feet rather than metres.
     pub feet: bool,
+    /// Play recorded ElevenLabs narration and character dialogue while keeping
+    /// menus, choices, status, and contest calls on the screen reader.
+    pub voiced_story: bool,
 }
 
 impl Default for Options {
@@ -28,6 +31,7 @@ impl Default for Options {
             centre_rudder: true,
             distance_calls: true,
             feet: true,
+            voiced_story: true,
         }
     }
 }
@@ -74,6 +78,18 @@ fn rudder_value(ctx: &Ctx<Saltwake>) -> String {
 
 fn calls_value(ctx: &Ctx<Saltwake>) -> String {
     on_off(ctx.settings.game.distance_calls)
+}
+
+fn voiced_story_value(ctx: &Ctx<Saltwake>) -> String {
+    on_off(ctx.settings.game.voiced_story)
+}
+
+fn toggle_voiced_story(ctx: &mut Ctx<Saltwake>) {
+    ctx.settings.game.voiced_story = !ctx.settings.game.voiced_story;
+    if !ctx.settings.game.voiced_story {
+        crate::voice::stop(ctx);
+    }
+    ctx.save_settings();
 }
 
 fn step_reaction(ctx: &mut Ctx<Saltwake>, delta: i32) {
@@ -140,7 +156,22 @@ pub fn rows(mut rows: Vec<SettingsRow<Saltwake>>) -> Vec<SettingsRow<Saltwake>> 
     )
     .help("Whether the game says distances in feet or metres.")
     .adjustable(|_s: &mut Screen, ctx: &mut Ctx<Saltwake>, _d| toggle_units(ctx));
+    let voiced = MenuItem::new(
+        Label::dynamic(|_s: &Screen, ctx: &Ctx<Saltwake>| {
+            format!("Narration and character voices: {}", voiced_story_value(ctx))
+        }),
+        |_s: &mut Screen, ctx: &mut Ctx<Saltwake>| {
+            toggle_voiced_story(ctx);
+            ctx.say(format!(
+                "Narration and character voices: {}.",
+                voiced_story_value(ctx)
+            ));
+        },
+    )
+    .help("On, story narration, character dialogue and Almanac pages play with recorded voices while menus and contests use your screen reader. Off, everything uses your screen reader.")
+    .adjustable(|_s: &mut Screen, ctx: &mut Ctx<Saltwake>, _d| toggle_voiced_story(ctx));
     let mut out = vec![
+        SettingsRow::new("narration voices", voiced).value_first(voiced_story_value),
         SettingsRow::new("units", units).value_first(units_value),
         SettingsRow::new("reaction", reaction).value_first(reaction_value),
         SettingsRow::new("rudder", rudder).value_first(rudder_value),

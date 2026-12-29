@@ -27,9 +27,11 @@ impl Reader {
 
     fn speak(&self, ctx: &mut Ctx<Saltwake>) {
         if let Some(p) = self.paras.get(self.at) {
-            ctx.say(p.clone());
-            if self.at + 1 == self.paras.len() {
-                ctx.say_queued("End. Escape to close.");
+            if !crate::voice::play(ctx, p) {
+                ctx.say(p.clone());
+                if self.at + 1 == self.paras.len() {
+                    ctx.say_queued("End. Escape to close.");
+                }
             }
         }
     }
@@ -41,6 +43,11 @@ impl State<Saltwake> for Reader {
     }
 
     fn enter(&mut self, ctx: &mut Ctx<Saltwake>) {
+        if let Some(p) = self.paras.first() {
+            if crate::voice::play(ctx, p) {
+                return;
+            }
+        }
         ctx.say(format!("{}.", self.title.trim_end_matches('.')));
         if let Some(p) = self.paras.first() {
             ctx.say_queued(p.clone());
@@ -50,9 +57,15 @@ impl State<Saltwake> for Reader {
         }
     }
 
+    fn exit(&mut self, ctx: &mut Ctx<Saltwake>) {
+        crate::voice::stop(ctx);
+    }
+
     fn handle_input(&mut self, ctx: &mut Ctx<Saltwake>, event: &InputEvent) {
         if ctx.action_for(event) == Some(Control::Repeat) {
-            self.speak(ctx);
+            if !crate::voice::repeat(ctx) {
+                self.speak(ctx);
+            }
             return;
         }
         match event.pressed() {
@@ -61,6 +74,7 @@ impl State<Saltwake> for Reader {
                     self.at += 1;
                     self.speak(ctx);
                 } else {
+                    crate::voice::stop(ctx);
                     ctx.pop();
                 }
             }
@@ -73,6 +87,7 @@ impl State<Saltwake> for Reader {
                 self.speak(ctx);
             }
             Some(Key::Escape) => {
+                crate::voice::stop(ctx);
                 ctx.play_ui(hearken::UiSound::Back);
                 ctx.pop();
             }
