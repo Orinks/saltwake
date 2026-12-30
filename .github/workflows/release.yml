@@ -1,6 +1,7 @@
 # Builds the player downloads with `hearken release` on Windows, macOS and
-# Linux. A run started by hand keeps the archives as workflow artifacts; a
-# pushed v* tag also attaches them to that tag's GitHub release.
+# Linux via Hearken's reusable desktop release workflow. A run started by hand
+# keeps the archives as workflow artifacts; a pushed v* tag also attaches them
+# to that tag's GitHub release.
 name: Release
 
 on:
@@ -12,119 +13,19 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-15, ubuntu-24.04]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Linux build dependencies
-        if: runner.os == 'Linux'
-        uses: orinks-games/hearken/.github/actions/linux-deps@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
-
-      - name: Windows build dependencies
-        if: runner.os == 'Windows'
-        uses: orinks-games/hearken/.github/actions/windows-deps@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
-
-      - name: Toolchain
-        run: rustup show
-
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Install the hearken command
-        uses: orinks-games/hearken/.github/actions/setup-hearken-cli@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
-
-      - name: Check optional macOS Developer ID signing secrets
-        id: macos-sign-check
-        if: runner.os == 'macOS'
-        shell: bash
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
-          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-        run: |
-          if [ -n "$APPLE_TEAM_ID" ] && [ -n "$MACOS_CERT_P12_BASE64" ] && [ -n "$MACOS_CERT_PASSWORD" ] \
-              && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8_BASE64" ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::macOS signing secrets are not all set; falling back to ad-hoc signing."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Import Developer ID signing credentials
-        if: runner.os == 'macOS' && steps.macos-sign-check.outputs.ready == 'true'
-        uses: orinks-games/hearken/.github/actions/apple-keychain@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
-        with:
-          mode: macos
-          cert-p12-base64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
-          cert-password: ${{ secrets.MACOS_CERT_PASSWORD }}
-          team-id: ${{ secrets.APPLE_TEAM_ID }}
-          asc-key-id: ${{ secrets.ASC_KEY_ID }}
-          asc-issuer-id: ${{ secrets.ASC_ISSUER_ID }}
-          asc-key-p8-base64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-          keychain-name: saltwake-signing.keychain-db
-
-      - name: Stage SDL2 again
-        if: runner.os == 'Windows'
-        # hearken-app's build script puts SDL2.dll beside the build, but the
-        # cache restores the build without it and the script does not run
-        # again. Cleaning that one crate makes it run.
-        run: cargo clean --release -p hearken-app
-
-      - name: Build the release
-        run: hearken release .
-
-      - name: Remove signing credentials
-        if: always() && runner.os == 'macOS' && steps.macos-sign-check.outputs.ready == 'true'
-        uses: orinks-games/hearken/.github/actions/apple-keychain@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
-        with:
-          cleanup: "true"
-          keychain-name: saltwake-signing.keychain-db
-
-      - name: Check the Windows zip has SDL2
-        if: runner.os == 'Windows'
-        run: |
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $zip = Get-Item dist/*-windows-x64.zip
-          $names = [IO.Compression.ZipFile]::OpenRead($zip.FullName).Entries.Name
-          if ($names -notcontains 'SDL2.dll') { Write-Error "SDL2.dll is missing from $($zip.Name)"; exit 1 }
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: saltwake-${{ matrix.os }}
-          path: dist/*
-
-  publish:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: saltwake-*
-          path: player-files
-          merge-multiple: true
-
-      - name: Release notes
-        shell: bash
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v h="## $version" '$0 == h {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
-          grep -q '[^[:space:]]' notes.md
-
-      - name: Publish the three platform builds together
-        uses: softprops/action-gh-release@v2
-        with:
-          name: Saltwake ${{ github.ref_name }}
-          files: player-files/*
-          fail_on_unmatched_files: true
-          body_path: notes.md
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          make_latest: ${{ !contains(github.ref_name, '-') && 'true' || 'false' }}
+  release:
+    uses: orinks-games/hearken/.github/workflows/release-desktop.yml@652ea167c8ace0c3821d8214572ed9d249ca1e16
+    with:
+      hearken-rev: 652ea167c8ace0c3821d8214572ed9d249ca1e16
+      artifact-prefix: saltwake
+      artifact-retention-days: 0
+      release-name: Saltwake ${{ github.ref_name }}
+      publish-release: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+      keychain-name: saltwake-signing.keychain-db
+    secrets:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
