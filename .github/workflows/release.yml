@@ -18,8 +18,9 @@ jobs:
     with:
       hearken-rev: 652ea167c8ace0c3821d8214572ed9d249ca1e16
       artifact-prefix: saltwake
+      artifact-retention-days: 0
       release-name: Saltwake ${{ github.ref_name }}
-      publish-release: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      publish-release: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
       keychain-name: saltwake-signing.keychain-db
     secrets:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
