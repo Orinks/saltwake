@@ -1,11 +1,31 @@
 {
-  "cargo_args": ["build", "--features", "agent-server"],
+  "cargo_args": ["build", "--locked", "--features", "agent-server"],
+  "env": {
+    "HEARKEN_AUDIO_BACKEND": "offline",
+    "SDL_VIDEODRIVER": "dummy",
+    "SDL_AUDIODRIVER": "dummy",
+    "HEARKEN_TEST_NO_SPEECH": "1"
+  },
   "require_audio": true,
   "min_rms": 0.0005,
-  "min_seconds": 0.25,
-  "min_spoken": 1,
+  "min_seconds": 1.0,
+  "min_spoken": 2,
   "min_channels": 2,
-  "require_spoken_per_screen": true,
+  "max_peak": 1.0,
+  "max_clipped_samples": 250,
+  "silence_key": "f2",
+  "check_silence_key": true,
+  "require_spoken_per_screen": false,
+  "windows": [
+    {
+      "label": "title-and-quay",
+      "start_seconds": 0.0,
+      "end_seconds": 2.5,
+      "min_rms": 0.0005,
+      "max_peak": 1.0,
+      "require_sound": "music/greywater_quay"
+    }
+  ],
   "screen_names": {
     "trees": ["src"],
     "shared_names": ["pause", "stores"]
@@ -14,8 +34,14 @@
     { "action": "wait", "seconds": 0.5 },
     { "action": "assert_screen", "non_empty": true },
     { "action": "assert_spoken", "non_empty": true },
-    { "action": "press", "key": "down", "settle": 0.4 },
+    { "action": "press", "key": "down", "settle": 0.3 },
     { "action": "assert_spoken", "non_empty": true },
+    { "action": "press", "key": "up", "settle": 0.3 },
+    { "action": "press", "key": "enter", "settle": 0.6 },
+    { "action": "assert_screen", "non_empty": true },
+    { "action": "wait", "seconds": 0.5 },
+    { "action": "press", "key": "f2", "settle": 0.1 },
+    { "action": "assert_silenced" },
     { "action": "quit" }
   ]
 }

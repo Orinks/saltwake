@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Linux build dependencies
-        uses: orinks-games/hearken/.github/actions/linux-deps@67db5a5cb7010c2ce3562162efe9b2a3784ad9f4
+        uses: orinks-games/hearken/.github/actions/linux-deps@6dd872c124ca99177f6e12385e46c6f1a1bcc8e8
 
       - name: Toolchain
         run: rustup show
@@ -21,9 +21,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Install hearken-cli
-        uses: orinks-games/hearken/.github/actions/setup-hearken-cli@67db5a5cb7010c2ce3562162efe9b2a3784ad9f4
+        uses: orinks-games/hearken/.github/actions/setup-hearken-cli@6dd872c124ca99177f6e12385e46c6f1a1bcc8e8
         with:
-          rev: 67db5a5cb7010c2ce3562162efe9b2a3784ad9f4
+          rev: 6dd872c124ca99177f6e12385e46c6f1a1bcc8e8
 
       - name: Screen names check
         run: hearken qa screen-names .
@@ -33,3 +33,6 @@ jobs:
 
       - name: Agent server build
         run: cargo build --locked --features agent-server
+
+      - name: Offline audio QA smoke
+        run: hearken qa smoke . --binary=target/debug/saltwake
