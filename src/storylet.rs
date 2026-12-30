@@ -275,6 +275,7 @@ impl State<Saltwake> for StoryletScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx<Saltwake>, _dt: f64) {
+        crate::voice::tick(ctx);
         if (self.pending_msgs.is_empty() && self.pending_hint.is_none())
             || crate::voice::is_playing(ctx)
         {

@@ -78,6 +78,13 @@ pub fn stop(ctx: &mut Ctx<Saltwake>) {
     }
 }
 
+/// Keeps Hearken's mixer ducking active while a recorded voice clip is playing.
+pub fn tick(ctx: &mut Ctx<Saltwake>) {
+    if is_playing(ctx) {
+        ctx.hold_duck(0.25);
+    }
+}
+
 /// Attempts to play the recorded voice clip for `text` on [`Bus::VOICE`].
 ///
 /// Always stops any previous voice clip first. Returns `true` if a recording
@@ -100,6 +107,7 @@ pub fn play(ctx: &mut Ctx<Saltwake>, text: &str) -> bool {
     let sound = ctx.audio.play(key, Bus::VOICE);
     ctx.game.voice.current = sound;
     ctx.game.voice.last_key = Some(key);
+    ctx.hold_duck(0.35);
     true
 }
 
@@ -118,6 +126,7 @@ pub fn repeat(ctx: &mut Ctx<Saltwake>) -> bool {
     stop(ctx);
     let sound = ctx.audio.play(key, Bus::VOICE);
     ctx.game.voice.current = sound;
+    ctx.hold_duck(0.35);
     true
 }
 
@@ -218,6 +227,24 @@ mod tests {
         // Turning voiced_story off causes play() to return false (screen-reader fallback).
         h.app.ctx.settings.game.voiced_story = false;
         assert!(!play(&mut h.app.ctx, sample));
+    }
+
+    #[test]
+    fn voice_playback_ducks_music_ambience_and_sfx() {
+        let sample = &story().storylets[0].pages[0];
+        let key = key_for(sample).expect("first storylet page must have a voice key");
+        let mut h = Headless::<Saltwake>::new(World::default(), Title::new());
+        let (backend, _) = RecordingBackend::new();
+        let clips = MemoryClips::default().with(key, b"voice".as_slice());
+        h.app
+            .ctx
+            .install_audio(Audio::new(Box::new(backend), Box::new(clips)));
+        h.app.ctx.settings.audio.duck_for_speech = true;
+
+        assert!(play(&mut h.app.ctx, sample));
+        assert!((h.app.ctx.audio.duck() - 0.34).abs() < 0.01);
+        tick(&mut h.app.ctx);
+        assert!((h.app.ctx.audio.duck() - 0.34).abs() < 0.01);
     }
 
     #[test]

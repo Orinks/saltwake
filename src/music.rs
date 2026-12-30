@@ -28,12 +28,40 @@ impl std::fmt::Debug for Jukebox {
     }
 }
 
+/// Resolves a logical track key (`music/<id>`) to the active arrangement.
+pub fn resolve_key(key: &str, piano: bool) -> String {
+    if piano {
+        if let Some(id) = key.strip_prefix("music/") {
+            return format!("music_piano/{id}");
+        }
+    }
+    key.to_string()
+}
+
 /// Plays `key` (such as `music/beneath`), fading out what played before.
 /// Asking for the track already playing does nothing; an empty key fades
 /// the music out.
 pub fn play(ctx: &mut Ctx<Saltwake>, key: &str) {
     ctx.game.jukebox.key = key.to_string();
-    ctx.audio.play_music((!key.is_empty()).then_some(key), true);
+    if key.is_empty() {
+        ctx.audio.play_music(None, true);
+        return;
+    }
+    let resolved = resolve_key(key, ctx.settings.game.piano_music);
+    let target = if resolved != key && !ctx.audio.has_clip(&resolved) {
+        key
+    } else {
+        resolved.as_str()
+    };
+    ctx.audio.play_music(Some(target), true);
+}
+
+/// Re-applies the current music track when the arrangement setting changes.
+pub fn refresh(ctx: &mut Ctx<Saltwake>) {
+    let key = ctx.game.jukebox.key.clone();
+    if !key.is_empty() {
+        play(ctx, &key);
+    }
 }
 
 /// The ambience bed under everything, such as `amb/sea`; empty for none.
@@ -78,5 +106,27 @@ mod tests {
         h.frame(1.0 / 30.0);
         assert!(!h.app.ctx.audio.is_paused(music));
         assert_eq!(h.app.ctx.audio.music_sound(), Some(music));
+    }
+
+    #[test]
+    fn arrangement_toggle_switches_between_folk_and_piano() {
+        let mut h = Headless::<Saltwake>::new(World::default(), Title::new());
+        let (backend, _) = RecordingBackend::new();
+        let clips = MemoryClips::default()
+            .with("music/saltwake_theme", b"folk".as_slice())
+            .with("music_piano/saltwake_theme", b"piano".as_slice());
+        h.app
+            .ctx
+            .install_audio(Audio::new(Box::new(backend), Box::new(clips)));
+        super::play(&mut h.app.ctx, "music/saltwake_theme");
+        assert_eq!(h.app.ctx.audio.music(), Some("music/saltwake_theme"));
+
+        h.app.ctx.settings.game.piano_music = true;
+        super::refresh(&mut h.app.ctx);
+        assert_eq!(h.app.ctx.audio.music(), Some("music_piano/saltwake_theme"));
+
+        h.app.ctx.settings.game.piano_music = false;
+        super::refresh(&mut h.app.ctx);
+        assert_eq!(h.app.ctx.audio.music(), Some("music/saltwake_theme"));
     }
 }

@@ -12,7 +12,7 @@
   "min_spoken": 2,
   "min_channels": 2,
   "max_peak": 1.0,
-  "max_clipped_samples": 250,
+  "max_clipped_samples": 0,
   "silence_key": "f2",
   "check_silence_key": true,
   "require_spoken_per_screen": false,

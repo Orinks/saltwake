@@ -26,7 +26,7 @@ pub mod words;
 use hearken::screens::SettingsRow;
 use hearken::soundtrack::Track;
 use hearken::speech::{Level, Rule, Verbosity};
-use hearken::{Action, Chord, ControllerButton, Ctx, Key, PadChord, SoundConfig};
+use hearken::{Action, Bus, Chord, ControllerButton, Ctx, Key, PadChord, SoundConfig};
 
 pub use options::Options;
 pub use profile::Profile;
@@ -94,6 +94,10 @@ impl hearken::Game for Saltwake {
         s.spatial.min_distance = 4.0;
         s.spatial.max_distance = 160.0;
         s.spatial.rolloff = 0.35;
+        // Match Spawn's soundstage ducking: lower music, ambience, and SFX under
+        // spoken narration and screen-reader calls.
+        s.duck_buses = vec![Bus::MUSIC, Bus::AMBIENCE, Bus::EFFECTS];
+        s.duck_level = 0.34;
         s
     }
 
