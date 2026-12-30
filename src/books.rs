@@ -61,6 +61,10 @@ impl State<Saltwake> for Reader {
         crate::voice::stop(ctx);
     }
 
+    fn update(&mut self, ctx: &mut Ctx<Saltwake>, _dt: f64) {
+        crate::voice::tick(ctx);
+    }
+
     fn handle_input(&mut self, ctx: &mut Ctx<Saltwake>, event: &InputEvent) {
         if ctx.action_for(event) == Some(Control::Repeat) {
             if !crate::voice::repeat(ctx) {

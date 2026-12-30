@@ -22,6 +22,8 @@ pub struct Options {
     /// Play recorded ElevenLabs narration and character dialogue while keeping
     /// menus, choices, status, and contest calls on the screen reader.
     pub voiced_story: bool,
+    /// Play the solo piano arrangement instead of the acoustic folk soundtrack.
+    pub piano_music: bool,
 }
 
 impl Default for Options {
@@ -32,6 +34,7 @@ impl Default for Options {
             distance_calls: true,
             feet: true,
             voiced_story: true,
+            piano_music: false,
         }
     }
 }
@@ -89,6 +92,21 @@ fn toggle_voiced_story(ctx: &mut Ctx<Saltwake>) {
     if !ctx.settings.game.voiced_story {
         crate::voice::stop(ctx);
     }
+    ctx.save_settings();
+}
+
+fn music_arrangement_value(ctx: &Ctx<Saltwake>) -> String {
+    if ctx.settings.game.piano_music {
+        "solo piano"
+    } else {
+        "acoustic folk"
+    }
+    .into()
+}
+
+fn toggle_music_arrangement(ctx: &mut Ctx<Saltwake>) {
+    ctx.settings.game.piano_music = !ctx.settings.game.piano_music;
+    crate::music::refresh(ctx);
     ctx.save_settings();
 }
 
@@ -170,8 +188,20 @@ pub fn rows(mut rows: Vec<SettingsRow<Saltwake>>) -> Vec<SettingsRow<Saltwake>> 
     )
     .help("On, story narration, character dialogue and Almanac pages play with recorded voices while menus and contests use your screen reader. Off, everything uses your screen reader.")
     .adjustable(|_s: &mut Screen, ctx: &mut Ctx<Saltwake>, _d| toggle_voiced_story(ctx));
+    let arrangement = MenuItem::new(
+        Label::dynamic(|_s: &Screen, ctx: &Ctx<Saltwake>| {
+            format!("Soundtrack: {}", music_arrangement_value(ctx))
+        }),
+        |_s: &mut Screen, ctx: &mut Ctx<Saltwake>| {
+            toggle_music_arrangement(ctx);
+            ctx.say(format!("Soundtrack: {}.", music_arrangement_value(ctx)));
+        },
+    )
+    .help("Acoustic folk plays the full band arrangement. Solo piano plays the quiet piano arrangement of every track.")
+    .adjustable(|_s: &mut Screen, ctx: &mut Ctx<Saltwake>, _d| toggle_music_arrangement(ctx));
     let mut out = vec![
         SettingsRow::new("narration voices", voiced).value_first(voiced_story_value),
+        SettingsRow::new("soundtrack", arrangement).value_first(music_arrangement_value),
         SettingsRow::new("units", units).value_first(units_value),
         SettingsRow::new("reaction", reaction).value_first(reaction_value),
         SettingsRow::new("rudder", rudder).value_first(rudder_value),
