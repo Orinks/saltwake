@@ -26,7 +26,7 @@ jobs:
           rev: 67db5a5cb7010c2ce3562162efe9b2a3784ad9f4
 
       - name: Screen names check
-        run: hearken qa screen-names . --trees=src --shared=pause,stores
+        run: hearken qa screen-names .
 
       - name: Tests
         run: cargo test --locked

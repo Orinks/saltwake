@@ -11,11 +11,11 @@
     "shared_names": ["pause", "stores"]
   },
   "steps": [
-    { "type": "wait", "seconds": 0.5 },
-    { "type": "assert_screen", "non_empty": true },
-    { "type": "assert_spoken", "non_empty": true },
-    { "type": "press", "key": "down", "settle": 0.4 },
-    { "type": "assert_spoken", "non_empty": true },
-    { "type": "quit" }
+    { "action": "wait", "seconds": 0.5 },
+    { "action": "assert_screen", "non_empty": true },
+    { "action": "assert_spoken", "non_empty": true },
+    { "action": "press", "key": "down", "settle": 0.4 },
+    { "action": "assert_spoken", "non_empty": true },
+    { "action": "quit" }
   ]
 }
