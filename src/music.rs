@@ -54,6 +54,11 @@ pub fn play(ctx: &mut Ctx<Saltwake>, key: &str) {
         resolved.as_str()
     };
     ctx.audio.play_music(Some(target), true);
+    if target != key && ctx.audio.has_clip(target) {
+        if let Some(id) = key.strip_prefix("music/") {
+            ctx.unlock_track(id);
+        }
+    }
 }
 
 /// Re-applies the current music track when the arrangement setting changes.
@@ -128,5 +133,19 @@ mod tests {
         h.app.ctx.settings.game.piano_music = false;
         super::refresh(&mut h.app.ctx);
         assert_eq!(h.app.ctx.audio.music(), Some("music/saltwake_theme"));
+    }
+
+    #[test]
+    fn piano_playback_unlocks_soundtrack_catalog_track() {
+        let mut h = Headless::<Saltwake>::new(World::default(), Title::new());
+        let (backend, _) = RecordingBackend::new();
+        let clips = MemoryClips::default().with("music_piano/lanterns_lit", b"piano".as_slice());
+        h.app
+            .ctx
+            .install_audio(Audio::new(Box::new(backend), Box::new(clips)));
+        h.app.ctx.settings.game.piano_music = true;
+        assert!(!h.app.ctx.track_unlocked("lanterns_lit"));
+        super::play(&mut h.app.ctx, "music/lanterns_lit");
+        assert!(h.app.ctx.track_unlocked("lanterns_lit"));
     }
 }
