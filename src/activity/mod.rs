@@ -673,6 +673,7 @@ impl Menu for ActivityPause {
     }
     fn exit(&mut self, ctx: &mut Ctx<Saltwake>) {
         ctx.audio.resume_all();
+        crate::music::refresh(ctx);
         ctx.resume_event_speech();
     }
     fn build_items(&mut self, _ctx: &mut Ctx<Saltwake>) -> Vec<MenuItem<Self, Saltwake>> {

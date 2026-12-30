@@ -62,19 +62,23 @@ pub fn play(ctx: &mut Ctx<Saltwake>, key: &str) {
 }
 
 /// Re-applies the current music track when the arrangement setting changes.
+///
+/// While music is paused (such as from a contest pause menu), this leaves the
+/// paused track and any active UI cues untouched; [`crate::activity`] calls
+/// `refresh` again when unpausing to switch to the newly chosen arrangement.
 pub fn refresh(ctx: &mut Ctx<Saltwake>) {
     let key = ctx.game.jukebox.key.clone();
     if key.is_empty() {
         return;
     }
-    let was_paused = ctx
+    if ctx
         .audio
         .music_sound()
-        .is_some_and(|s| ctx.audio.is_paused(s));
-    play(ctx, &key);
-    if was_paused {
-        ctx.audio.pause_all();
+        .is_some_and(|s| ctx.audio.is_paused(s))
+    {
+        return;
     }
+    play(ctx, &key);
 }
 
 /// The ambience bed under everything, such as `amb/sea`; empty for none.
@@ -158,25 +162,30 @@ mod tests {
     }
 
     #[test]
-    fn refresh_keeps_music_paused_during_paused_contest_and_resumes_on_unpause() {
+    fn refresh_defers_arrangement_swap_while_paused_without_touching_ui_cues() {
         let mut h = Headless::<Saltwake>::new(World::default(), Title::new());
         let (backend, _) = RecordingBackend::new();
         let clips = MemoryClips::default()
             .with("music/open_throttle", b"folk".as_slice())
-            .with("music_piano/open_throttle", b"piano".as_slice());
+            .with("music_piano/open_throttle", b"piano".as_slice())
+            .with("ui/menu_select", b"click".as_slice());
         h.app
             .ctx
             .install_audio(Audio::new(Box::new(backend), Box::new(clips)));
         super::play(&mut h.app.ctx, "music/open_throttle");
+        let folk = h.app.ctx.audio.music_sound().expect("folk track loaded");
         h.app.ctx.audio.pause_all();
 
+        let ui_cue = h.app.ctx.audio.play("ui/menu_select", hearken::Bus::UI);
         h.app.ctx.settings.game.piano_music = true;
         super::refresh(&mut h.app.ctx);
-        let new_music = h.app.ctx.audio.music_sound().expect("piano track loaded");
-        assert_eq!(h.app.ctx.audio.music(), Some("music_piano/open_throttle"));
-        assert!(h.app.ctx.audio.is_paused(new_music));
+        assert!(h.app.ctx.audio.is_paused(folk));
+        assert!(!h.app.ctx.audio.is_paused(ui_cue));
 
         h.app.ctx.audio.resume_all();
-        assert!(!h.app.ctx.audio.is_paused(new_music));
+        super::refresh(&mut h.app.ctx);
+        let piano = h.app.ctx.audio.music_sound().expect("piano track loaded");
+        assert_eq!(h.app.ctx.audio.music(), Some("music_piano/open_throttle"));
+        assert!(!h.app.ctx.audio.is_paused(piano));
     }
 }
