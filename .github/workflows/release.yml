@@ -23,13 +23,11 @@ jobs:
 
       - name: Linux build dependencies
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake pkg-config build-essential libasound2-dev \
-            libpulse-dev libspeechd-dev libx11-dev libxext-dev libxrandr-dev \
-            libxcursor-dev libxi-dev libxss-dev libxkbcommon-dev libwayland-dev \
-            wayland-protocols libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev \
-            libdbus-1-dev libudev-dev
+        uses: orinks-games/hearken/.github/actions/linux-deps@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
+
+      - name: Windows build dependencies
+        if: runner.os == 'Windows'
+        uses: orinks-games/hearken/.github/actions/windows-deps@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
 
       - name: Toolchain
         run: rustup show
@@ -37,12 +35,40 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Install the hearken command
+        uses: orinks-games/hearken/.github/actions/setup-hearken-cli@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
+
+      - name: Check optional macOS Developer ID signing secrets
+        id: macos-sign-check
+        if: runner.os == 'macOS'
         shell: bash
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
         run: |
-          # The same Hearken commit the game is locked to, so a cached older
-          # copy of the command is replaced when the lock moves.
-          rev=$(grep -m1 -o 'orinks-games/hearken?rev=[0-9a-f]*' Cargo.lock | cut -d= -f2)
-          cargo install --locked --git https://github.com/orinks-games/hearken --rev "$rev" hearken-cli
+          if [ -n "$APPLE_TEAM_ID" ] && [ -n "$MACOS_CERT_P12_BASE64" ] && [ -n "$MACOS_CERT_PASSWORD" ] \
+              && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8_BASE64" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::macOS signing secrets are not all set; falling back to ad-hoc signing."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Import Developer ID signing credentials
+        if: runner.os == 'macOS' && steps.macos-sign-check.outputs.ready == 'true'
+        uses: orinks-games/hearken/.github/actions/apple-keychain@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
+        with:
+          mode: macos
+          cert-p12-base64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          cert-password: ${{ secrets.MACOS_CERT_PASSWORD }}
+          team-id: ${{ secrets.APPLE_TEAM_ID }}
+          asc-key-id: ${{ secrets.ASC_KEY_ID }}
+          asc-issuer-id: ${{ secrets.ASC_ISSUER_ID }}
+          asc-key-p8-base64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          keychain-name: saltwake-signing.keychain-db
 
       - name: Stage SDL2 again
         if: runner.os == 'Windows'
@@ -53,6 +79,13 @@ jobs:
 
       - name: Build the release
         run: hearken release .
+
+      - name: Remove signing credentials
+        if: always() && runner.os == 'macOS' && steps.macos-sign-check.outputs.ready == 'true'
+        uses: orinks-games/hearken/.github/actions/apple-keychain@fcb1a376fefa34f32e03b194c33f9b9b9e2d7035
+        with:
+          cleanup: "true"
+          keychain-name: saltwake-signing.keychain-db
 
       - name: Check the Windows zip has SDL2
         if: runner.os == 'Windows'
