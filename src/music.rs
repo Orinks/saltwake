@@ -64,8 +64,16 @@ pub fn play(ctx: &mut Ctx<Saltwake>, key: &str) {
 /// Re-applies the current music track when the arrangement setting changes.
 pub fn refresh(ctx: &mut Ctx<Saltwake>) {
     let key = ctx.game.jukebox.key.clone();
-    if !key.is_empty() {
-        play(ctx, &key);
+    if key.is_empty() {
+        return;
+    }
+    let was_paused = ctx
+        .audio
+        .music_sound()
+        .is_some_and(|s| ctx.audio.is_paused(s));
+    play(ctx, &key);
+    if was_paused {
+        ctx.audio.pause_all();
     }
 }
 
@@ -147,5 +155,28 @@ mod tests {
         assert!(!h.app.ctx.track_unlocked("lanterns_lit"));
         super::play(&mut h.app.ctx, "music/lanterns_lit");
         assert!(h.app.ctx.track_unlocked("lanterns_lit"));
+    }
+
+    #[test]
+    fn refresh_keeps_music_paused_during_paused_contest_and_resumes_on_unpause() {
+        let mut h = Headless::<Saltwake>::new(World::default(), Title::new());
+        let (backend, _) = RecordingBackend::new();
+        let clips = MemoryClips::default()
+            .with("music/open_throttle", b"folk".as_slice())
+            .with("music_piano/open_throttle", b"piano".as_slice());
+        h.app
+            .ctx
+            .install_audio(Audio::new(Box::new(backend), Box::new(clips)));
+        super::play(&mut h.app.ctx, "music/open_throttle");
+        h.app.ctx.audio.pause_all();
+
+        h.app.ctx.settings.game.piano_music = true;
+        super::refresh(&mut h.app.ctx);
+        let new_music = h.app.ctx.audio.music_sound().expect("piano track loaded");
+        assert_eq!(h.app.ctx.audio.music(), Some("music_piano/open_throttle"));
+        assert!(h.app.ctx.audio.is_paused(new_music));
+
+        h.app.ctx.audio.resume_all();
+        assert!(!h.app.ctx.audio.is_paused(new_music));
     }
 }
